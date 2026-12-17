@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paytm KavachPulse AI — Live Prototype</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -89,11 +89,12 @@
 
               <div class="image-preview-wrap">
                 <img id="shopPreviewImg" src="/samples/kirana-shop.png" alt="Shop preview" />
+                <div id="scanBeam" class="scan-beam hidden"></div>
                 <span id="shopSampleTag" class="img-tag">Sample Shop Photo</span>
               </div>
 
               <div class="sample-row">
-                <button class="chip-btn" data-sample-shop="/samples/kirana-shop.png" type="button">Kirana Photo</button>
+                <button class="chip-btn active-chip" data-sample-shop="/samples/kirana-shop.png" type="button">Kirana Photo</button>
                 <button class="chip-btn" data-sample-shop="/samples/pharmacy-shop.png" type="button">Pharmacy Photo</button>
                 <label class="chip-btn upload-label">
                   Upload Photo
@@ -104,6 +105,7 @@
               <button id="runScanBtn" class="btn-paytm" type="button">
                 Scan Shop &amp; Generate Quote
               </button>
+              <div id="scanErrorBox" class="error-banner hidden"></div>
             </div>
 
             <div id="quoteResultCard" class="card-block quote-card hidden">
@@ -309,6 +311,6 @@
     </section>
   </main>
 
-  <script src="/app.js"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

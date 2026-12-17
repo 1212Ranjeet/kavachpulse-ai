@@ -60,6 +60,14 @@ test('POST /api/underwrite produces quote, Sec 64VB and DPDP split', async () =>
   assert.equal(data.section64VB.compliant, true);
   assert.ok(data.dpdpCompliance.keptInsidePaytm.length >= 2);
   assert.equal(data.dpdpCompliance.sharedWithPartnerInsurer.kycToken, 'KYC_PTM_9482A');
+
+  // Selecting Pharmacy Photo updates detected assets to pharmacy cold-chain
+  const pharmRes = await invokeRoute('POST', '/api/underwrite', {
+    merchantId: 'sharma-kirana',
+    shopHint: '/samples/pharmacy-shop.png'
+  });
+  assert.equal(pharmRes.status, 200);
+  assert.ok(pharmRes.json.underwriting.detectedAssets.some((a) => /Cold-Chain|Medicine/i.test(a.name)));
 });
 
 test('POST /api/explain returns Hindi truth card and accurate cash-theft exclusion', async () => {
@@ -121,6 +129,7 @@ test('POST /api/claim auto-approves small corroborated claim and escalates >cap 
 test('Static file server serves index.html and blocks directory traversal', async () => {
   const indexRes = await invokeRoute('GET', '/');
   assert.equal(indexRes.status, 200);
+  assert.match(indexRes.headers['Cache-Control'] || '', /no-store/);
   assert.match(indexRes.text, /Paytm KavachPulse AI/);
   assert.match(indexRes.text, /id="dpdpSharedRows"/);
 

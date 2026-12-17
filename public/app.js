@@ -2,6 +2,7 @@ const state = {
   merchants: [],
   activeMerchant: null,
   shopImageDataUrl: '',
+  shopHint: '',
   claimImageDataUrl: '',
   claimScenarioHint: '',
   language: 'hi',
@@ -25,9 +26,11 @@ const els = {
   todayTxns: document.getElementById('todayTxns'),
   weeklyQuotePill: document.getElementById('weeklyQuotePill'),
   shopPreviewImg: document.getElementById('shopPreviewImg'),
+  scanBeam: document.getElementById('scanBeam'),
   shopSampleTag: document.getElementById('shopSampleTag'),
   shopFileInput: document.getElementById('shopFileInput'),
   runScanBtn: document.getElementById('runScanBtn'),
+  scanErrorBox: document.getElementById('scanErrorBox'),
   quoteResultCard: document.getElementById('quoteResultCard'),
   quoteSumInsured: document.getElementById('quoteSumInsured'),
   quotePremium: document.getElementById('quotePremium'),
@@ -78,6 +81,10 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function updateModeBadge(mode) {
   if (mode === 'gemini_live' || state.geminiKey) {
     els.modeBadge.textContent = mode === 'gemini_live' ? 'Live Gemini AI Active' : 'Gemini Key Ready';
@@ -116,6 +123,33 @@ function switchTab(tabName) {
   });
 }
 
+function renderDpdpSection(merchant, sumInsured, weeklyPremium, riskBand) {
+  const kept = [
+    'Raw customer UPI VPA & payer phone numbers',
+    'Individual item-level billing & daily ledger',
+    'Original shop photos (auto-purged after 30d audit window)'
+  ];
+  els.dpdpInsideList.innerHTML = kept.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+
+  const rows = [
+    ['Broker Entity', 'PIBPL (IRDA/DB 795/19)'],
+    ['KYC Token', merchant.kycToken],
+    ['MCC & Pin Code', `${merchant.mcc} • ${merchant.pinCode}`],
+    ['Risk Band', riskBand],
+    ['Cover / Premium', `${formatInr(sumInsured)} • ${formatInr(weeklyPremium)}/wk`],
+    ['Sec. 64VB Rail', 'Pre-paid weekly UPI / settlement holdback']
+  ];
+  els.dpdpSharedRows.innerHTML = rows
+    .map(
+      ([label, val]) => `
+      <div class="dpdp-kv-row">
+        <span class="dpdp-kv-label">${escapeHtml(label)}</span>
+        <span class="dpdp-kv-val">${escapeHtml(val)}</span>
+      </div>`
+    )
+    .join('');
+}
+
 function renderSettlementChart(merchant) {
   const history = merchant.settlementHistory7d || [];
   const maxVal = Math.max(...history.map((d) => d.amount), 1);
@@ -128,10 +162,10 @@ function renderSettlementChart(merchant) {
       const pct = Math.max(12, Math.round((d.amount / maxVal) * 76));
       const isAnomaly = d.amount < merchant.avgDailySettlement * 0.5;
       return `
-        <div class="bar-col" title="${d.day}: ${formatInr(d.amount)} (${d.txns} txns)">
+        <div class="bar-col" title="${escapeHtml(d.day)}: ${formatInr(d.amount)} (${d.txns} txns)">
           <div class="bar-val">${formatInr(d.amount)}</div>
           <div class="bar-fill ${isAnomaly ? 'anomaly' : ''}" style="height:${pct}px"></div>
-          <div class="bar-day">${d.day}</div>
+          <div class="bar-day">${escapeHtml(d.day)}</div>
         </div>
       `;
     })
@@ -162,6 +196,12 @@ function renderMerchantHeader(merchant) {
   els.activatePolicyBtn.classList.toggle('activated', isActive);
 }
 
+function highlightShopSampleBtn(samplePath) {
+  document.querySelectorAll('[data-sample-shop]').forEach((btn) => {
+    btn.classList.toggle('active-chip', btn.dataset.sampleShop === samplePath);
+  });
+}
+
 async function selectMerchant(merchantId) {
   const merchant = state.merchants.find((m) => m.id === merchantId) || state.merchants[0];
   state.activeMerchant = merchant;
@@ -170,6 +210,8 @@ async function selectMerchant(merchantId) {
 
   els.shopPreviewImg.src = merchant.defaultSampleShop;
   els.shopSampleTag.textContent = 'Sample Shop Photo';
+  state.shopHint = merchant.defaultSampleShop;
+  highlightShopSampleBtn(merchant.defaultSampleShop);
   state.shopImageDataUrl = await fetchAsDataUrl(merchant.defaultSampleShop);
 
   els.claimPreviewImg.src = merchant.defaultSampleClaim;
@@ -178,30 +220,57 @@ async function selectMerchant(merchantId) {
   state.claimImageDataUrl = await fetchAsDataUrl(merchant.defaultSampleClaim);
 
   els.questionInput.value = '';
+  els.scanErrorBox.classList.add('hidden');
   els.quoteResultCard.classList.add('hidden');
   els.claimResultCard.classList.add('hidden');
   els.qaAnswerBox.classList.add('hidden');
   els.claimAuditWrap.classList.add('hidden');
+  els.assetTableWrap.classList.add('hidden');
 
-  await runUnderwriteFlow();
+  els.engineStatusSub.textContent = 'Tap "Scan Shop & Generate Quote" on the phone to run Vision AI underwriting.';
+  els.latencyBadge.textContent = 'Ready';
+  els.statExposure.textContent = 'Pending Scan';
+  els.statRisk.textContent = 'Pending Scan';
+  els.stat64vb.textContent = `₹${merchant.baselineScan.weeklyPremium}/wk Pre-Paid`;
+
+  renderDpdpSection(
+    merchant,
+    merchant.baselineScan.recommendedSumInsured,
+    merchant.baselineScan.weeklyPremium,
+    merchant.baselineScan.riskBand
+  );
+
   await loadTruthCard();
 }
 
 async function runUnderwriteFlow() {
   if (!state.activeMerchant) return;
+  els.scanErrorBox.classList.add('hidden');
+  els.quoteResultCard.classList.add('hidden');
+  els.scanBeam.classList.remove('hidden');
   els.runScanBtn.disabled = true;
   els.runScanBtn.textContent = 'Scanning Shop with AI...';
+  els.engineStatusSub.textContent = 'Running Vision AI asset scan + Paytm settlement check...';
+  els.latencyBadge.textContent = 'Scanning...';
 
   try {
-    const res = await fetch('/api/underwrite', {
-      method: 'POST',
-      headers: apiHeaders(),
-      body: JSON.stringify({
-        merchantId: state.activeMerchant.id,
-        imageDataUrl: state.shopImageDataUrl
-      })
-    });
+    const [res] = await Promise.all([
+      fetch('/api/underwrite', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          merchantId: state.activeMerchant.id,
+          imageDataUrl: state.shopImageDataUrl,
+          shopHint: state.shopHint
+        })
+      }),
+      sleep(550)
+    ]);
+
     const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Underwriting scan failed');
+    }
     updateModeBadge(data.mode);
 
     const u = data.underwriting;
@@ -234,29 +303,20 @@ async function runUnderwriteFlow() {
         )
         .join('');
 
-    els.dpdpInsideList.innerHTML = data.dpdpCompliance.keptInsidePaytm
-      .map((item) => `<li>${escapeHtml(item)}</li>`)
-      .join('');
+    renderDpdpSection(
+      state.activeMerchant,
+      u.recommendedSumInsured,
+      u.weeklyPremium,
+      u.riskBand
+    );
 
-    const shared = data.dpdpCompliance.sharedWithPartnerInsurer;
-    const rows = [
-      ['Broker Entity', 'PIBPL (IRDA/DB 795/19)'],
-      ['KYC Token', shared.kycToken],
-      ['MCC & Pin Code', `${shared.mcc} • ${shared.pinCode}`],
-      ['Risk Band', shared.riskBand],
-      ['Cover / Premium', `${formatInr(shared.sumInsured)} • ${formatInr(shared.weeklyPremium)}/wk`],
-      ['Sec. 64VB Rail', shared.section64VBMode]
-    ];
-    els.dpdpSharedRows.innerHTML = rows
-      .map(
-        ([label, val]) => `
-        <div class="dpdp-kv-row">
-          <span class="dpdp-kv-label">${escapeHtml(label)}</span>
-          <span class="dpdp-kv-val">${escapeHtml(val)}</span>
-        </div>`
-      )
-      .join('');
+    els.quoteResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) {
+    els.scanErrorBox.textContent = err.message || 'Could not complete scan. Please try again.';
+    els.scanErrorBox.classList.remove('hidden');
+    els.latencyBadge.textContent = 'Error';
   } finally {
+    els.scanBeam.classList.add('hidden');
     els.runScanBtn.disabled = false;
     els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
   }
@@ -274,6 +334,7 @@ async function loadTruthCard(question = '') {
     })
   });
   const data = await res.json();
+  if (!res.ok) return;
   updateModeBadge(data.mode);
 
   els.coveredList.innerHTML = data.covered.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
@@ -324,6 +385,9 @@ async function runClaimFlow() {
       })
     });
     const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Claim triage failed');
+    }
     updateModeBadge(data.mode);
 
     els.claimResultCard.classList.remove('hidden');
@@ -348,6 +412,8 @@ async function runClaimFlow() {
       `<strong>AI Claim Triage Trail (Fraud Risk Score: ${data.fraudRiskScore}/100):</strong>` +
       data.reasoningSteps.map((s) => `<div class="audit-step">${escapeHtml(s)}</div>`).join('') +
       `<p class="micro-consent" style="text-align:left;margin-top:6px;">${escapeHtml(data.dpdpAuditNote)}</p>`;
+
+    els.claimResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } finally {
     els.submitClaimBtn.disabled = false;
     els.submitClaimBtn.textContent = 'Submit & Run AI Triage';
@@ -388,15 +454,19 @@ function bindEvents() {
     btn.addEventListener('click', async () => {
       const url = btn.dataset.sampleShop;
       els.shopPreviewImg.src = url;
-      els.shopSampleTag.textContent = 'Sample Shop Photo';
+      els.shopSampleTag.textContent = btn.textContent.trim();
+      state.shopHint = url;
+      highlightShopSampleBtn(url);
+      els.quoteResultCard.classList.add('hidden');
       state.shopImageDataUrl = await fetchAsDataUrl(url);
-      runUnderwriteFlow();
     });
   });
 
   els.shopFileInput.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    state.shopHint = file.name;
+    highlightShopSampleBtn('');
     const reader = new FileReader();
     reader.onloadend = () => {
       state.shopImageDataUrl = reader.result;
@@ -473,7 +543,7 @@ async function init() {
 
   state.merchants = merchants;
   els.merchantSelect.innerHTML = merchants
-    .map((m) => `<option value="${m.id}">${m.name} (${m.category})</option>`)
+    .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (${escapeHtml(m.category)})</option>`)
     .join('');
 
   if (health.geminiConfigured) {

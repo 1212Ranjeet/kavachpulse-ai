@@ -86,7 +86,11 @@ async function serveStatic(reqPath, res) {
     const ext = path.extname(resolved).toLowerCase();
     const mime = MIME_TYPES[ext] || 'application/octet-stream';
     const data = await fs.readFile(resolved);
-    res.writeHead(200, { 'Content-Type': mime, 'Content-Length': data.length });
+    res.writeHead(200, {
+      'Content-Type': mime,
+      'Content-Length': data.length,
+      'Cache-Control': 'no-store, no-cache, must-revalidate'
+    });
     res.end(data);
   } catch {
     res.writeHead(404);
@@ -117,6 +121,7 @@ export async function requestHandler(req, res) {
         merchantId: body.merchantId,
         imageDataUrl: body.imageDataUrl,
         customNote: body.customNote,
+        shopHint: body.shopHint,
         apiKey: headerApiKey
       });
       return sendJson(res, 200, result);

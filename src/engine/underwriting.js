@@ -100,11 +100,19 @@ export function buildDpdpPayload(merchant, riskBand, sumInsured, weeklyPremium) 
 /**
  * Flow 1: 60-second Vision + Soundbox Cashflow Micro-Underwriting.
  */
-export async function runUnderwriting({ merchantId, imageDataUrl, customNote = '', apiKey = '' }) {
+export async function runUnderwriting({ merchantId, imageDataUrl, customNote = '', shopHint = '', apiKey = '' }) {
   const merchant = getMerchantById(merchantId);
   const effectiveKey = apiKey || process.env.GEMINI_API_KEY || '';
   const imagePart = parseDataUrl(imageDataUrl);
-  const baseline = merchant.baselineScan;
+
+  // If user explicitly tests Pharmacy Photo vs Kirana Photo in simulation, reflect matching assets
+  const hintLower = `${shopHint} ${customNote}`.toLowerCase();
+  let baseline = merchant.baselineScan;
+  if (hintLower.includes('pharmacy') && merchant.id !== 'metro-medicos') {
+    baseline = getMerchantById('metro-medicos').baselineScan;
+  } else if (hintLower.includes('kirana') && merchant.id === 'metro-medicos') {
+    baseline = getMerchantById('sharma-kirana').baselineScan;
+  }
 
   let mode = 'simulation';
   let fallbackReason = null;
