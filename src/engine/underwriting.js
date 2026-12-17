@@ -185,7 +185,7 @@ Keep weeklyPremium between 39 and 99 INR, and ensure Hindi bullets use natural D
       riskBand,
       underwriterSummary:
         aiResult?.underwriterSummary ||
-        `Verified ${merchant.activeDays30d}/30 active QR trading days (₹${merchant.avgDailySettlement}/day avg) + ${assets.length} insured shop asset classes. Quoted ₹${weeklyPremium}/week pre-paid tranche via PIBPL.`,
+        `Verified ${merchant.activeDays30d}/30 active QR trading days (₹${merchant.avgDailySettlement.toLocaleString('en-IN')}/day avg) + ${assets.length} insured shop asset classes. Quoted ₹${weeklyPremium}/week pre-paid tranche via PIBPL.`,
       coveredItemsEn: aiResult?.coveredItemsEn || baseline.coveredItemsEn,
       notCoveredEn: aiResult?.notCoveredEn || baseline.notCoveredEn,
       coveredItemsHi: aiResult?.coveredItemsHi || baseline.coveredItemsHi,
@@ -343,12 +343,12 @@ Return strictly valid JSON:
 
   if (hasSettlementCorroboration) {
     reasoningSteps.push(
-      `Paytm Soundbox corroboration PASSED: ${settlementSignal.dropPct}% drop on ${settlementSignal.anomalyDay} (₹${settlementSignal.minAmount} vs ₹${merchant.avgDailySettlement} avg) matches ${merchant.weatherAlert.source}.`
+      `Paytm Soundbox check passed: ${settlementSignal.dropPct}% drop on ${settlementSignal.anomalyDay} (₹${settlementSignal.minAmount.toLocaleString('en-IN')} vs ₹${merchant.avgDailySettlement.toLocaleString('en-IN')} avg) matches ${merchant.weatherAlert.source}.`
     );
   } else {
     fraudRiskScore += 46;
     reasoningSteps.push(
-      `Paytm Soundbox corroboration MISMATCH: Only ${settlementSignal.dropPct}% QR variance on ${settlementSignal.anomalyDay} (normal trading activity detected).`
+      `Paytm Soundbox mismatch: Only ${settlementSignal.dropPct}% QR variance on ${settlementSignal.anomalyDay} (normal trading activity detected).`
     );
   }
 
@@ -360,10 +360,10 @@ Return strictly valid JSON:
   if (!withinAutoCap) {
     fraudRiskScore += 14;
     reasoningSteps.push(
-      `Amount Guardrail: Claimed ₹${amount.toLocaleString('en-IN')} exceeds ₹${AUTO_PAYOUT_CAP_INR.toLocaleString('en-IN')} AI auto-approval cap; partner insurer video survey required.`
+      `Amount guardrail: Claimed ₹${amount.toLocaleString('en-IN')} exceeds ₹${AUTO_PAYOUT_CAP_INR.toLocaleString('en-IN')} AI auto-approval cap; partner insurer video survey required.`
     );
   } else {
-    reasoningSteps.push(`Amount Guardrail PASSED: ₹${amount.toLocaleString('en-IN')} is within ₹${AUTO_PAYOUT_CAP_INR.toLocaleString('en-IN')} fast-track micro-cap.`);
+    reasoningSteps.push(`Amount guardrail passed: ₹${amount.toLocaleString('en-IN')} is within ₹${AUTO_PAYOUT_CAP_INR.toLocaleString('en-IN')} fast-track micro-cap.`);
   }
 
   let decision = 'AUTO_APPROVED';

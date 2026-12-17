@@ -81,6 +81,33 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const RISK_BAND_LABELS = {
+  LOW: 'Low',
+  LOW_MODERATE: 'Low–Moderate',
+  MODERATE: 'Moderate',
+  ELEVATED: 'Elevated',
+  HIGH: 'High'
+};
+
+const DECISION_LABELS = {
+  AUTO_APPROVED: 'Auto-Approved',
+  VIDEO_SURVEYOR_ESCALATION: 'Video Survey Required',
+  EXCLUSION_REVIEW: 'Exclusion Review'
+};
+
+function formatRiskBand(band) {
+  if (!band) return '—';
+  if (RISK_BAND_LABELS[band]) return RISK_BAND_LABELS[band];
+  return String(band)
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatDecisionLabel(decision) {
+  return DECISION_LABELS[decision] || formatRiskBand(decision);
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -135,7 +162,7 @@ function renderDpdpSection(merchant, sumInsured, weeklyPremium, riskBand) {
     ['Broker Entity', 'PIBPL (IRDA/DB 795/19)'],
     ['KYC Token', merchant.kycToken],
     ['MCC & Pin Code', `${merchant.mcc} • ${merchant.pinCode}`],
-    ['Risk Band', riskBand],
+    ['Risk Band', formatRiskBand(riskBand)],
     ['Cover / Premium', `${formatInr(sumInsured)} • ${formatInr(weeklyPremium)}/wk`],
     ['Sec. 64VB Rail', 'Pre-paid weekly UPI / settlement holdback']
   ];
@@ -155,7 +182,7 @@ function renderSettlementChart(merchant) {
   const maxVal = Math.max(...history.map((d) => d.amount), 1);
 
   els.weatherSummary.textContent = `${merchant.weatherAlert.source}: ${merchant.weatherAlert.summary}`;
-  els.weatherBadge.textContent = merchant.weatherAlert.level;
+  els.weatherBadge.textContent = `${formatRiskBand(merchant.weatherAlert.level)} Alert`;
 
   els.settlementChart.innerHTML = history
     .map((d) => {
@@ -188,7 +215,7 @@ function renderMerchantHeader(merchant) {
   els.weeklyQuotePill.textContent = `${formatInr(merchant.baselineScan.weeklyPremium)} / wk`;
 
   const isActive = Boolean(state.policyActiveMap[merchant.id]);
-  els.shieldStatusPill.textContent = isActive ? 'Shield ACTIVE' : 'Uninsured';
+  els.shieldStatusPill.textContent = isActive ? 'Shield Active' : 'Uninsured';
   els.shieldStatusPill.className = `shield-pill ${isActive ? 'active' : 'inactive'}`;
   els.activatePolicyBtn.textContent = isActive
     ? '✓ KavachPulse Active (₹' + merchant.baselineScan.weeklyPremium + '/wk)'
@@ -286,7 +313,7 @@ async function runUnderwriteFlow() {
     els.engineStatusSub.textContent = u.underwriterSummary;
     els.latencyBadge.textContent = `${u.scanLatencyMs} ms`;
     els.statExposure.textContent = formatInr(u.estimatedExposure);
-    els.statRisk.textContent = `${u.riskScore} / 100 (${u.riskBand})`;
+    els.statRisk.textContent = `${u.riskScore} / 100 (${formatRiskBand(u.riskBand)})`;
     els.stat64vb.textContent = `₹${data.section64VB.trancheAmountInr}/wk Pre-Paid`;
 
     els.assetTableWrap.classList.remove('hidden');
@@ -298,7 +325,7 @@ async function runUnderwriteFlow() {
           (a) => `
           <div class="asset-row">
             <span>${escapeHtml(a.name)}</span>
-            <strong>${formatInr(a.estValue)} • ${Math.round(a.confidence * 100)}% conf</strong>
+            <strong>${formatInr(a.estValue)} • ${Math.round(a.confidence * 100)}% confidence</strong>
           </div>`
         )
         .join('');
@@ -405,7 +432,7 @@ async function runClaimFlow() {
     }
 
     els.engineStatusSub.textContent = `Claim ${data.claimId} audited: Fraud Risk Score ${data.fraudRiskScore}/100`;
-    els.latencyBadge.textContent = data.decision;
+    els.latencyBadge.textContent = formatDecisionLabel(data.decision);
     els.assetTableWrap.classList.add('hidden');
     els.claimAuditWrap.classList.remove('hidden');
     els.claimAuditWrap.innerHTML =
