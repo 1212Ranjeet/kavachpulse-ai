@@ -160,7 +160,7 @@ function renderDpdpSection(merchant, sumInsured, weeklyPremium, riskBand) {
 
   const rows = [
     ['Broker Entity', 'PIBPL (IRDA/DB 795/19)'],
-    ['KYC Token', merchant.kycToken],
+    ['KYC Token', `Verified • ${merchant.kycToken}`],
     ['MCC & Pin Code', `${merchant.mcc} • ${merchant.pinCode}`],
     ['Risk Band', formatRiskBand(riskBand)],
     ['Cover / Premium', `${formatInr(sumInsured)} • ${formatInr(weeklyPremium)}/wk`],

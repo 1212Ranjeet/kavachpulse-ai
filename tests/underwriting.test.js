@@ -59,7 +59,7 @@ test('POST /api/underwrite produces quote, Sec 64VB and DPDP split', async () =>
   assert.equal(data.underwriting.weeklyPremium, 49);
   assert.equal(data.section64VB.compliant, true);
   assert.ok(data.dpdpCompliance.keptInsidePaytm.length >= 2);
-  assert.equal(data.dpdpCompliance.sharedWithPartnerInsurer.kycToken, 'KYC_PTM_9482A');
+  assert.equal(data.dpdpCompliance.sharedWithPartnerInsurer.kycToken, 'PTM-KYC-9482A');
 
   // Selecting Pharmacy Photo updates detected assets to pharmacy cold-chain
   const pharmRes = await invokeRoute('POST', '/api/underwrite', {
