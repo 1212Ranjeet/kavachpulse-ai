@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paytm Dukaan Shield AI — Live Prototype</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">Paytm</div>
+      <div>
+        <h1>Dukaan Shield <span class="cyan-text">AI</span></h1>
+        <p class="subtitle">Theme: Insurance — From Afterthought to Default</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="control-group">
+        <span>Merchant Scenario</span>
+        <select id="merchantSelect"></select>
+      </label>
+
+      <div id="modeBadge" class="mode-badge sim">Local AI Simulation</div>
+
+      <button id="keyToggleBtn" class="btn-outline" type="button">
+        + Gemini Key (Optional)
+      </button>
+    </div>
+  </header>
+
+  <section id="keyDrawer" class="key-drawer hidden">
+    <div class="key-drawer-inner">
+      <label for="geminiKeyInput"><strong>Live Gemini Multimodal API Key</strong> (stored in browser session only):</label>
+      <input id="geminiKeyInput" type="password" placeholder="AIza... (leave empty for local simulation mode)" />
+      <button id="saveKeyBtn" class="btn-primary-sm" type="button">Apply</button>
+      <button id="clearKeyBtn" class="btn-ghost-sm" type="button">Clear</button>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <!-- LEFT: PAYTM FOR BUSINESS MOBILE SIMULATOR -->
+    <section class="phone-column">
+      <div class="column-label">
+        <span class="dot"></span>
+        <span>Paytm for Business — Merchant App Flow</span>
+      </div>
+
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-header">
+          <div class="phone-header-top">
+            <div>
+              <div id="phoneMerchantName" class="merchant-title">Sharma Kirana</div>
+              <div id="phoneMerchantMeta" class="merchant-meta">Sector 14, Gurugram • Soundbox Online</div>
+            </div>
+            <div id="shieldStatusPill" class="shield-pill inactive">Uninsured</div>
+          </div>
+
+          <div class="settlement-banner">
+            <div>
+              <span class="label">Today's QR Collections</span>
+              <strong id="todayCollection">₹5,120</strong>
+              <span id="todayTxns" class="txns">38 txns</span>
+            </div>
+            <div class="banner-right">
+              <span class="label">Dukaan Shield</span>
+              <strong id="weeklyQuotePill">₹49 / wk</strong>
+            </div>
+          </div>
+
+          <nav class="phone-tabs">
+            <button class="phone-tab active" data-tab="scan" type="button">1. Shop Scan</button>
+            <button class="phone-tab" data-tab="truth" type="button">2. Truth Card</button>
+            <button class="phone-tab" data-tab="claim" type="button">3. Claim</button>
+          </nav>
+        </div>
+
+        <div class="phone-body">
+          <!-- TAB 1: SHOP SCAN -->
+          <div id="tab-scan" class="tab-panel active">
+            <div class="card-block">
+              <div class="block-head">
+                <strong>60-Sec AI Shop Underwriting</strong>
+                <span class="tag-free">₹0 Field Survey</span>
+              </div>
+              <p class="helper">Snap or pick a shop photo. Vision AI sizes stock + hardware risk automatically.</p>
+
+              <div class="image-preview-wrap">
+                <img id="shopPreviewImg" src="/samples/kirana-shop.png" alt="Shop preview" />
+                <span id="shopSampleTag" class="img-tag">Sample Shop Photo</span>
+              </div>
+
+              <div class="sample-row">
+                <button class="chip-btn" data-sample-shop="/samples/kirana-shop.png" type="button">Kirana Photo</button>
+                <button class="chip-btn" data-sample-shop="/samples/pharmacy-shop.png" type="button">Pharmacy Photo</button>
+                <label class="chip-btn upload-label">
+                  Upload Photo
+                  <input id="shopFileInput" type="file" accept="image/*" hidden />
+                </label>
+              </div>
+
+              <button id="runScanBtn" class="btn-paytm" type="button">
+                Scan Shop &amp; Generate Quote
+              </button>
+            </div>
+
+            <div id="quoteResultCard" class="card-block quote-card hidden">
+              <div class="quote-top">
+                <div>
+                  <span class="label">Tailored Cover</span>
+                  <div class="quote-price"><strong id="quoteSumInsured">₹1,50,000</strong> cover</div>
+                </div>
+                <div class="quote-right">
+                  <span class="label">Pre-paid Weekly</span>
+                  <div class="quote-weekly"><strong id="quotePremium">₹49</strong>/week</div>
+                  <span id="quoteDaily" class="sub-tiny">~₹7/day holdback</span>
+                </div>
+              </div>
+              <div id="quoteAssetsChips" class="asset-chips"></div>
+              <button id="activatePolicyBtn" class="btn-activate" type="button">
+                1-Tap Activate via Weekly Settlement
+              </button>
+              <p class="micro-consent">Explicit DPDP Act consent • Underwritten by PIBPL partner insurer (Sec. 64VB compliant)</p>
+            </div>
+          </div>
+
+          <!-- TAB 2: VERNACULAR TRUTH CARD -->
+          <div id="tab-truth" class="tab-panel">
+            <div class="card-block">
+              <div class="truth-top">
+                <strong>No-Jargon Truth Card</strong>
+                <div class="lang-switch">
+                  <button class="lang-btn active" data-lang="hi" type="button">हिंदी</button>
+                  <button class="lang-btn" data-lang="en" type="button">English</button>
+                </div>
+              </div>
+
+              <button id="speakBtn" class="btn-soundbox" type="button">
+                🔊 Listen on AI Soundbox
+              </button>
+
+              <div class="truth-section covered">
+                <div class="truth-title">✓ What IS Covered</div>
+                <ul id="coveredList"></ul>
+              </div>
+
+              <div class="truth-section excluded">
+                <div class="truth-title">✕ What Is NOT Covered</div>
+                <ul id="notCoveredList"></ul>
+              </div>
+            </div>
+
+            <div class="card-block">
+              <strong>Ask Honest Policy Question</strong>
+              <div class="quick-qs">
+                <button class="q-chip" data-q="Cash stolen from drawer?" type="button">Cash stolen?</button>
+                <button class="q-chip" data-q="Freezer power surge?" type="button">Freezer surge?</button>
+                <button class="q-chip" data-q="How fast is claim payout?" type="button">Payout speed?</button>
+              </div>
+              <div class="ask-row">
+                <input id="questionInput" type="text" placeholder="Ask in Hindi or English..." />
+                <button id="askBtn" class="btn-primary-sm" type="button">Ask</button>
+              </div>
+              <div id="qaAnswerBox" class="qa-answer hidden"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: INSTANT CLAIM TRIAGE -->
+          <div id="tab-claim" class="tab-panel">
+            <div class="card-block">
+              <div class="block-head">
+                <strong>10-Sec Multimodal Claim</strong>
+                <span class="tag-cap">Auto-Cap ≤ ₹5,000</span>
+              </div>
+
+              <div class="image-preview-wrap sm">
+                <img id="claimPreviewImg" src="/samples/kirana-water-damage.png" alt="Damage evidence" />
+                <span class="img-tag red">Claim Evidence</span>
+              </div>
+
+              <div class="sample-row">
+                <button class="chip-btn" data-sample-claim="/samples/kirana-water-damage.png" data-desc="Monsoon waterlogging soaked lower kirana grocery racks yesterday afternoon." type="button">Water Damage</button>
+                <button class="chip-btn" data-sample-claim="/samples/freezer-shortcircuit.png" data-desc="Voltage spike burnt freezer compressor and spoiled cold stock." type="button">Freezer Surge</button>
+                <label class="chip-btn upload-label">
+                  Upload Evidence
+                  <input id="claimFileInput" type="file" accept="image/*" hidden />
+                </label>
+              </div>
+
+              <div class="form-field">
+                <label>Claim Amount (INR)</label>
+                <div class="amount-row">
+                  <input id="claimAmountInput" type="number" value="3800" min="100" max="150000" />
+                  <button class="chip-btn" data-amt="3800" type="button">₹3,800 (Auto)</button>
+                  <button class="chip-btn" data-amt="8500" type="button">₹8,500 (>Cap)</button>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label>What happened? (Voice/Text)</label>
+                <textarea id="claimDescInput" rows="2">Monsoon waterlogging soaked lower kirana grocery racks yesterday afternoon.</textarea>
+              </div>
+
+              <button id="submitClaimBtn" class="btn-paytm" type="button">
+                Submit &amp; Run AI Triage
+              </button>
+            </div>
+
+            <div id="claimResultCard" class="card-block claim-result hidden">
+              <div id="claimDecisionBadge" class="decision-badge">AUTO-APPROVED</div>
+              <div class="claim-amounts">
+                <div>
+                  <span class="label">Claim ID</span>
+                  <strong id="claimIdText">CLM-PTM-000</strong>
+                </div>
+                <div>
+                  <span class="label">Payout</span>
+                  <strong id="claimPayoutText">₹3,800</strong>
+                </div>
+              </div>
+              <div id="claimTurnaroundText" class="turnaround"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: JUDGE & AI UNDERWRITING ENGINE INSPECTOR -->
+    <section class="inspector-column">
+      <div class="column-label">
+        <span class="dot cyan"></span>
+        <span>Judge View — Core AI, Soundbox Truth Signal &amp; Regulatory Engine</span>
+      </div>
+
+      <!-- PANEL 1: SOUNDBOX SETTLEMENT & WEATHER FEED -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>1. Paytm Soundbox Cashflow &amp; Weather Signal</h2>
+            <p id="weatherSummary" class="panel-sub">Loading IMD hyperlocal feed...</p>
+          </div>
+          <span id="weatherBadge" class="sev-pill">MODERATE</span>
+        </div>
+        <div id="settlementChart" class="chart-bars"></div>
+        <div id="anomalyCaption" class="anomaly-caption"></div>
+      </div>
+
+      <!-- PANEL 2: LIVE AI ENGINE REASONING -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>2. Live AI Engine Reasoning <span class="why-ai">(Remove AI → Economics Break)</span></h2>
+            <p id="engineStatusSub" class="panel-sub">Click "Scan Shop" or "Submit AI Triage" on the phone to watch live reasoning.</p>
+          </div>
+          <span id="latencyBadge" class="latency-pill">Ready</span>
+        </div>
+
+        <div id="underwriteDetails" class="engine-grid">
+          <div class="stat-tile">
+            <span class="label">Surveyor Cost Saved</span>
+            <strong id="statSaved">₹1,800 / shop</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="label">Detected Exposure</span>
+            <strong id="statExposure">—</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="label">Risk Score (0–100)</span>
+            <strong id="statRisk">—</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="label">Sec. 64VB Pre-Paid Rail</span>
+            <strong id="stat64vb">Weekly Tranche</strong>
+          </div>
+        </div>
+
+        <div id="assetTableWrap" class="asset-list"></div>
+        <div id="claimAuditWrap" class="audit-list hidden"></div>
+      </div>
+
+      <!-- PANEL 3: REGULATORY & DPDP PRIVACY SPLIT -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>3. IRDAI (PIBPL) &amp; DPDP Act 2023 Data Boundary</h2>
+            <p class="panel-sub">Broker: Paytm Insurance Broking Pvt. Ltd. (IRDA/DB 795/19) — Zero underwriting risk on Paytm</p>
+          </div>
+        </div>
+        <div class="dpdp-split">
+          <div class="dpdp-box safe">
+            <h3>Kept Strictly Inside Paytm</h3>
+            <ul id="dpdpInsideList">
+              <li>Raw customer UPI VPA &amp; payer phone numbers</li>
+              <li>Individual item-level billing &amp; daily ledger</li>
+              <li>Original shop photos (auto-purged after 30d window)</li>
+            </ul>
+          </div>
+          <div class="dpdp-box shared">
+            <h3>Shared With Insurer (Post-Consent)</h3>
+            <pre id="dpdpSharedJson">{
+  "kycToken": "KYC_PTM_9482A",
+  "mcc": "5411",
+  "riskBand": "LOW_MODERATE",
+  "sumInsured": 150000,
+  "weeklyPremium": 49,
+  "section64VB": "Pre-paid weekly holdback"
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

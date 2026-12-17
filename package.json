@@ -1,0 +1,14 @@
+{
+  "name": "paytm-dukaan-shield-ai",
+  "version": "1.0.0",
+  "description": "Zero-surveyor, ₹49/week AI-underwritten micro-business insurance prototype for Paytm Build for India AI Hackathon (Gurugram)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

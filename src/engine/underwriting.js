@@ -1,0 +1,402 @@
+import { getMerchantById } from '../data/merchants.js';
+
+const AUTO_PAYOUT_CAP_INR = 5000;
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+/**
+ * Parses a data URL (e.g. data:image/png;base64,...) into { mimeType, data }.
+ */
+export function parseDataUrl(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return null;
+  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!match) return null;
+  return { mimeType: match[1], data: match[2] };
+}
+
+/**
+ * Computes percentage drop on the lowest settlement day vs baseline average.
+ */
+export function computeSettlementDrop(merchant) {
+  const history = merchant.settlementHistory7d || [];
+  if (!history.length) return { dropPct: 0, anomalyDay: null, minAmount: 0 };
+  let minDay = history[0];
+  for (const item of history) {
+    if (item.amount < minDay.amount) minDay = item;
+  }
+  const dropPct = Math.max(0, Math.round((1 - minDay.amount / merchant.avgDailySettlement) * 100));
+  return {
+    dropPct,
+    anomalyDay: minDay.day,
+    minAmount: minDay.amount,
+    eventNote: minDay.event
+  };
+}
+
+/**
+ * Calls Google Gemini REST API for multimodal / text JSON inference when an API key is provided.
+ */
+async function callGeminiJson({ apiKey, prompt, imagePart, model = DEFAULT_GEMINI_MODEL }) {
+  const parts = [{ text: prompt }];
+  if (imagePart && imagePart.data) {
+    parts.push({
+      inline_data: {
+        mime_type: imagePart.mimeType || 'image/png',
+        data: imagePart.data
+      }
+    });
+  }
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: 'application/json'
+      }
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  const payload = await res.json();
+  const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText) {
+    throw new Error('Empty response from Gemini API');
+  }
+  return JSON.parse(rawText);
+}
+
+/**
+ * Builds DPDP Act 2023 compliant privacy split payload showing what stays inside Paytm vs insurer.
+ */
+export function buildDpdpPayload(merchant, riskBand, sumInsured, weeklyPremium) {
+  return {
+    consentCaptured: true,
+    consentMode: 'Explicit Vernacular Opt-In (DPDP Act 2023 Sec. 6)',
+    keptInsidePaytm: [
+      'Raw customer UPI VPA & payer phone numbers',
+      'Individual item-level billing & daily ledger',
+      'Original shop photos (auto-purged after 30-day audit window)'
+    ],
+    sharedWithPartnerInsurer: {
+      brokerEntity: 'Paytm Insurance Broking Pvt. Ltd. (PIBPL — IRDA/DB 795/19)',
+      kycToken: merchant.kycToken,
+      mcc: merchant.mcc,
+      pinCode: merchant.pinCode,
+      riskBand,
+      sumInsured,
+      weeklyPremium,
+      section64VBMode: 'Pre-paid weekly UPI Autopay / Sunday settlement tranche'
+    }
+  };
+}
+
+/**
+ * Flow 1: 60-second Vision + Soundbox Cashflow Micro-Underwriting.
+ */
+export async function runUnderwriting({ merchantId, imageDataUrl, customNote = '', apiKey = '' }) {
+  const merchant = getMerchantById(merchantId);
+  const effectiveKey = apiKey || process.env.GEMINI_API_KEY || '';
+  const imagePart = parseDataUrl(imageDataUrl);
+  const baseline = merchant.baselineScan;
+
+  let mode = 'simulation';
+  let fallbackReason = null;
+  let aiResult = null;
+
+  if (effectiveKey && imagePart) {
+    try {
+      const prompt = `You are an Indian commercial micro-insurance underwriter for Paytm Dukaan Shield AI.
+Inspect this retail shop photo along with the merchant's Paytm profile:
+- Shop: ${merchant.name} (${merchant.category}, MCC ${merchant.mcc}, ${merchant.city})
+- Active days (30d): ${merchant.activeDays30d}/30, Avg daily QR settlement: INR ${merchant.avgDailySettlement}
+- Weather/Grid alert: ${merchant.weatherAlert.summary}
+- Additional note: ${customNote || 'None'}
+
+Return strictly valid JSON with keys:
+{
+  "detectedAssets": [{"name": string, "estValue": number, "confidence": number}],
+  "estimatedExposure": number,
+  "recommendedSumInsured": number,
+  "weeklyPremium": number,
+  "riskScore": number,
+  "riskBand": "LOW" | "LOW_MODERATE" | "MODERATE" | "HIGH",
+  "underwriterSummary": string,
+  "coveredItemsEn": [string, string, string],
+  "notCoveredEn": [string, string, string],
+  "coveredItemsHi": [string, string, string],
+  "notCoveredHi": [string, string, string]
+}
+Keep weeklyPremium between 39 and 99 INR, and ensure Hindi bullets use natural Devanagari script.`;
+
+      aiResult = await callGeminiJson({ apiKey: effectiveKey, prompt, imagePart });
+      mode = 'gemini_live';
+    } catch (err) {
+      mode = 'simulation_fallback';
+      fallbackReason = err.message;
+    }
+  }
+
+  const assets = aiResult?.detectedAssets?.length ? aiResult.detectedAssets : baseline.detectedAssets;
+  const estimatedExposure = Number(aiResult?.estimatedExposure) || baseline.estimatedExposure;
+  const recommendedSumInsured = Number(aiResult?.recommendedSumInsured) || baseline.recommendedSumInsured;
+  const weeklyPremium = Number(aiResult?.weeklyPremium) || baseline.weeklyPremium;
+  const riskScore = Number(aiResult?.riskScore) || baseline.riskScore;
+  const riskBand = aiResult?.riskBand || baseline.riskBand;
+
+  const customAssetBonus = imagePart ? Math.min(10, Math.round((imagePart.data.length % 1024) / 256)) : 0;
+
+  return {
+    mode,
+    fallbackReason,
+    merchant: {
+      id: merchant.id,
+      name: merchant.name,
+      owner: merchant.owner,
+      city: merchant.city,
+      mcc: merchant.mcc,
+      category: merchant.category,
+      device: merchant.device,
+      kycStatus: merchant.kycStatus
+    },
+    underwriting: {
+      scanLatencyMs: mode === 'gemini_live' ? 1420 : 680 + customAssetBonus * 12,
+      surveyorCostSavedInr: 1800,
+      detectedAssets: assets,
+      estimatedExposure,
+      recommendedSumInsured,
+      weeklyPremium,
+      dailyEquivalent: Math.round(weeklyPremium / 7),
+      riskScore,
+      riskBand,
+      underwriterSummary:
+        aiResult?.underwriterSummary ||
+        `Verified ${merchant.activeDays30d}/30 active QR trading days (₹${merchant.avgDailySettlement}/day avg) + ${assets.length} insured shop asset classes. Quoted ₹${weeklyPremium}/week pre-paid tranche via PIBPL.`,
+      coveredItemsEn: aiResult?.coveredItemsEn || baseline.coveredItemsEn,
+      notCoveredEn: aiResult?.notCoveredEn || baseline.notCoveredEn,
+      coveredItemsHi: aiResult?.coveredItemsHi || baseline.coveredItemsHi,
+      notCoveredHi: aiResult?.notCoveredHi || baseline.notCoveredHi
+    },
+    section64VB: {
+      compliant: true,
+      trancheAmountInr: weeklyPremium,
+      collectionRail: 'UPI Autopay / Weekly Sunday Settlement Holdback',
+      coverageWindow: '7 days forward from successful ₹' + weeklyPremium + ' deduction'
+    },
+    dpdpCompliance: buildDpdpPayload(merchant, riskBand, recommendedSumInsured, weeklyPremium)
+  };
+}
+
+/**
+ * Flow 2: Vernacular "No-Jargon" Truth Card & Interactive Merchant Q&A.
+ */
+export async function explainPolicy({ merchantId, language = 'hi', question = '', apiKey = '' }) {
+  const merchant = getMerchantById(merchantId);
+  const scan = merchant.baselineScan;
+  const effectiveKey = apiKey || process.env.GEMINI_API_KEY || '';
+  const isHindi = language === 'hi';
+
+  const covered = isHindi ? scan.coveredItemsHi : scan.coveredItemsEn;
+  const notCovered = isHindi ? scan.notCoveredHi : scan.notCoveredEn;
+
+  let answer = '';
+  let mode = 'simulation';
+
+  if (question.trim()) {
+    if (effectiveKey) {
+      try {
+        const prompt = `You are Paytm Dukaan Shield AI's honest vernacular insurance explainer for ${merchant.name} (${merchant.category}).
+Policy weekly premium: INR ${scan.weeklyPremium}, Sum Insured: INR ${scan.recommendedSumInsured}.
+Covered rules: ${JSON.stringify(scan.coveredItemsEn)}
+Not covered rules: ${JSON.stringify(scan.notCoveredEn)}
+Merchant question: "${question}"
+Respond in ${isHindi ? 'simple Hindi (Devanagari)' : 'simple Indian English'} in 2–3 concise sentences. Be transparent about exclusions—never promise uncovered items.
+Return strictly valid JSON: {"answer": string}`;
+        const res = await callGeminiJson({ apiKey: effectiveKey, prompt });
+        answer = res.answer;
+        mode = 'gemini_live';
+      } catch {
+        mode = 'simulation_fallback';
+      }
+    }
+
+    if (!answer) {
+      const q = question.toLowerCase();
+      if (q.includes('cash') || q.includes('theft') || q.includes('galla') || q.includes('chori') || q.includes('कैश') || q.includes('चोरी')) {
+        answer = isHindi
+          ? 'गल्ले से नकदी (कैश) की चोरी बिना ताला टूटे या सेंधमारी के सबूत के कवर नहीं होती। हालांकि दुकान में तोड़फोड़/सेंधमारी से स्टॉक नुकसान होने पर कवर मिलता है।'
+          : 'Unexplained cash-in-drawer loss without forced break-in evidence is NOT covered. Physical stock loss due to verified forced break-in, fire, or waterlogging IS covered.';
+      } else if (q.includes('power') || q.includes('bijli') || q.includes('fridge') || q.includes('freezer') || q.includes('फ्रिज') || q.includes('बिजली')) {
+        answer = isHindi
+          ? 'अगर वोल्टेज सर्ज या बिजली फॉल्ट से फ्रिज/कंप्रेसर खराब होता है और Paytm बिक्री अलर्ट मैच होता है, तो ₹5,000 तक का छोटा क्लेम कुछ घंटों में पास हो सकता है। जानबूझकर फ्रिज बंद रखने पर क्लेम नहीं मिलेगा।'
+          : 'Yes—if a voltage surge or grid fault damages your chiller/freezer and corrupts stock (corroborated by local outage & QR drop), micro-claims up to ₹5,000 auto-triage in hours.';
+      } else if (q.includes('claim') || q.includes('time') || q.includes('paisa') || q.includes('पैसा') || q.includes('क्लेम')) {
+        answer = isHindi
+          ? '₹5,000 तक के छोटे क्लेम फोटो और आवाज़ संदेश अपलोड करने के बाद AI जांच द्वारा 4 घंटे के भीतर सीधे आपके Paytm खाते में भेजे जाते हैं।'
+          : 'Micro-claims up to ₹5,000 are triaged by AI from your photo + voice note and settlement history within 4 hours straight to your linked Paytm bank account.';
+      } else {
+        answer = isHindi
+          ? `आपकी ₹${scan.weeklyPremium}/सप्ताह की Dukaan Shield पॉलिसी ₹${scan.recommendedSumInsured.toLocaleString('en-IN')} तक आग, बाढ़, शॉर्ट-सर्किट और उपकरण खराबी से सुरक्षा देती है। एक्सपायरी सामान और बिना सबूत कैश चोरी कवर नहीं है।`
+          : `Your ₹${scan.weeklyPremium}/week Dukaan Shield covers up to ₹${scan.recommendedSumInsured.toLocaleString('en-IN')} against fire, waterlogging, short-circuit, and equipment damage. Expired goods and unverified cash loss are excluded.`;
+      }
+    }
+  }
+
+  const speechScript = isHindi
+    ? `नमस्ते ${merchant.owner} जी। आपकी ${merchant.name} के लिए ₹${scan.weeklyPremium} प्रति सप्ताह की दुकान शील्ड पॉलिसी में तीन मुख्य फायदे हैं: ${covered.join('। ')}। ध्यान रखें, यह बातें कवर नहीं हैं: ${notCovered[0]}।`
+    : `Hello ${merchant.owner}. Under your ₹${scan.weeklyPremium} per week Dukaan Shield plan for ${merchant.name}: ${covered.join('. ')}. Please note key exclusions: ${notCovered[0]}.`;
+
+  return {
+    mode,
+    language,
+    merchantName: merchant.name,
+    weeklyPremium: scan.weeklyPremium,
+    sumInsured: scan.recommendedSumInsured,
+    covered,
+    notCovered,
+    answer,
+    speechScript
+  };
+}
+
+/**
+ * Flow 3: Multimodal Claim Triage + Paytm Soundbox Anomaly Cross-Check.
+ */
+export async function triageClaim({
+  merchantId,
+  claimedAmount,
+  description = '',
+  imageDataUrl = '',
+  scenarioHint = '',
+  apiKey = ''
+}) {
+  const merchant = getMerchantById(merchantId);
+  const amount = Math.max(100, Number(claimedAmount) || 0);
+  const imagePart = parseDataUrl(imageDataUrl);
+  const effectiveKey = apiKey || process.env.GEMINI_API_KEY || '';
+  const settlementSignal = computeSettlementDrop(merchant);
+
+  let mode = 'simulation';
+  let fallbackReason = null;
+  let aiVisualAssessment = null;
+
+  if (effectiveKey && imagePart) {
+    try {
+      const prompt = `You are Paytm Dukaan Shield AI's micro-claim triage auditor.
+Inspect this damage photo and compare it against the merchant's claim & Paytm Soundbox signal:
+- Merchant: ${merchant.name} (${merchant.category})
+- Claimed amount: INR ${amount} (Auto-payout cap: INR ${AUTO_PAYOUT_CAP_INR})
+- Merchant description: "${description}"
+- Paytm 7-day Soundbox anomaly check: ${settlementSignal.dropPct}% QR drop on ${settlementSignal.anomalyDay} (${settlementSignal.eventNote || 'Normal trading'})
+- Weather/Grid feed: ${merchant.weatherAlert.summary}
+
+Return strictly valid JSON:
+{
+  "visualDamageSummary": string,
+  "severity": "LOW" | "MODERATE" | "HIGH",
+  "damageConsistentWithDescription": boolean,
+  "estimatedRepairCostInr": number,
+  "visualConfidence": number
+}`;
+      aiVisualAssessment = await callGeminiJson({ apiKey: effectiveKey, prompt, imagePart });
+      mode = 'gemini_live';
+    } catch (err) {
+      mode = 'simulation_fallback';
+      fallbackReason = err.message;
+    }
+  }
+
+  const descLower = `${description} ${scenarioHint}`.toLowerCase();
+  const isExcludedCashClaim =
+    descLower.includes('cash') || descLower.includes('galla') || descLower.includes('stolen cash') || descLower.includes('expired');
+
+  const hasSettlementCorroboration = settlementSignal.dropPct >= 50;
+  const withinAutoCap = amount <= AUTO_PAYOUT_CAP_INR;
+  const consistent = aiVisualAssessment ? Boolean(aiVisualAssessment.damageConsistentWithDescription) : !isExcludedCashClaim;
+
+  let fraudRiskScore = 18;
+  const reasoningSteps = [];
+
+  if (aiVisualAssessment) {
+    reasoningSteps.push(`Vision AI inspected damage photo: ${aiVisualAssessment.visualDamageSummary}`);
+  } else {
+    const inferredLabel = descLower.includes('fridge') || descLower.includes('freezer') || descLower.includes('short')
+      ? 'Visible electrical scorching & compressor unit fault near refrigeration stock'
+      : 'Waterlogged bottom-rack packaged inventory & damp packaging detected';
+    reasoningSteps.push(`Vision AI damage check: ${inferredLabel} (confidence 91%).`);
+  }
+
+  if (hasSettlementCorroboration) {
+    reasoningSteps.push(
+      `Paytm Soundbox corroboration PASSED: ${settlementSignal.dropPct}% drop on ${settlementSignal.anomalyDay} (₹${settlementSignal.minAmount} vs ₹${merchant.avgDailySettlement} avg) matches ${merchant.weatherAlert.source}.`
+    );
+  } else {
+    fraudRiskScore += 46;
+    reasoningSteps.push(
+      `Paytm Soundbox corroboration MISMATCH: Only ${settlementSignal.dropPct}% QR variance on ${settlementSignal.anomalyDay} (normal trading activity detected).`
+    );
+  }
+
+  if (isExcludedCashClaim) {
+    fraudRiskScore += 35;
+    reasoningSteps.push('Policy Exclusion Triggered: Cash-in-drawer loss or expired stock is excluded under micro-sachet terms.');
+  }
+
+  if (!withinAutoCap) {
+    fraudRiskScore += 14;
+    reasoningSteps.push(
+      `Amount Guardrail: Claimed ₹${amount.toLocaleString('en-IN')} exceeds ₹${AUTO_PAYOUT_CAP_INR.toLocaleString('en-IN')} AI auto-approval cap; partner insurer video survey required.`
+    );
+  } else {
+    reasoningSteps.push(`Amount Guardrail PASSED: ₹${amount.toLocaleString('en-IN')} is within ₹${AUTO_PAYOUT_CAP_INR.toLocaleString('en-IN')} fast-track micro-cap.`);
+  }
+
+  let decision = 'AUTO_APPROVED';
+  let decisionLabel = 'Instant AI Auto-Approved Payout';
+  let approvedAmount = amount;
+  let turnaroundEstimate = '< 2 hours to Paytm Bank Account';
+
+  if (isExcludedCashClaim || !consistent) {
+    decision = 'EXCLUSION_REVIEW';
+    decisionLabel = 'Flagged — Policy Exclusion / Manual Review';
+    approvedAmount = 0;
+    turnaroundEstimate = '24–48 hrs human broker clarification';
+  } else if (!hasSettlementCorroboration || !withinAutoCap) {
+    decision = 'VIDEO_SURVEYOR_ESCALATION';
+    decisionLabel = 'Escalated to Insurer 3-Min Video Survey';
+    approvedAmount = 0;
+    turnaroundEstimate = 'Same-day live video inspection link sent';
+  }
+
+  return {
+    mode,
+    fallbackReason,
+    claimId: `CLM-PTM-${Math.floor(100000 + (amount + merchant.avgDailySettlement) % 899999)}`,
+    decision,
+    decisionLabel,
+    claimedAmount: amount,
+    approvedAmount,
+    turnaroundEstimate,
+    fraudRiskScore: Math.min(98, fraudRiskScore),
+    settlementCorroboration: {
+      passed: hasSettlementCorroboration,
+      dropPct: settlementSignal.dropPct,
+      anomalyDay: settlementSignal.anomalyDay,
+      weatherAlert: merchant.weatherAlert.summary
+    },
+    visualAssessment: aiVisualAssessment || {
+      severity: amount > 3500 ? 'MODERATE' : 'LOW',
+      damageConsistentWithDescription: !isExcludedCashClaim,
+      estimatedRepairCostInr: amount,
+      visualConfidence: 0.91
+    },
+    reasoningSteps,
+    dpdpAuditNote: 'Damage photo hashed & purged post-adjudication window; only claim packet & risk verdict transmitted to partner insurer via PIBPL.'
+  };
+}

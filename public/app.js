@@ -1,0 +1,462 @@
+const state = {
+  merchants: [],
+  activeMerchant: null,
+  shopImageDataUrl: '',
+  claimImageDataUrl: '',
+  language: 'hi',
+  policyActiveMap: {},
+  geminiKey: sessionStorage.getItem('ptm_gemini_key') || '',
+  lastSpeechText: ''
+};
+
+const els = {
+  merchantSelect: document.getElementById('merchantSelect'),
+  modeBadge: document.getElementById('modeBadge'),
+  keyToggleBtn: document.getElementById('keyToggleBtn'),
+  keyDrawer: document.getElementById('keyDrawer'),
+  geminiKeyInput: document.getElementById('geminiKeyInput'),
+  saveKeyBtn: document.getElementById('saveKeyBtn'),
+  clearKeyBtn: document.getElementById('clearKeyBtn'),
+  phoneMerchantName: document.getElementById('phoneMerchantName'),
+  phoneMerchantMeta: document.getElementById('phoneMerchantMeta'),
+  shieldStatusPill: document.getElementById('shieldStatusPill'),
+  todayCollection: document.getElementById('todayCollection'),
+  todayTxns: document.getElementById('todayTxns'),
+  weeklyQuotePill: document.getElementById('weeklyQuotePill'),
+  shopPreviewImg: document.getElementById('shopPreviewImg'),
+  shopSampleTag: document.getElementById('shopSampleTag'),
+  shopFileInput: document.getElementById('shopFileInput'),
+  runScanBtn: document.getElementById('runScanBtn'),
+  quoteResultCard: document.getElementById('quoteResultCard'),
+  quoteSumInsured: document.getElementById('quoteSumInsured'),
+  quotePremium: document.getElementById('quotePremium'),
+  quoteDaily: document.getElementById('quoteDaily'),
+  quoteAssetsChips: document.getElementById('quoteAssetsChips'),
+  activatePolicyBtn: document.getElementById('activatePolicyBtn'),
+  speakBtn: document.getElementById('speakBtn'),
+  coveredList: document.getElementById('coveredList'),
+  notCoveredList: document.getElementById('notCoveredList'),
+  questionInput: document.getElementById('questionInput'),
+  askBtn: document.getElementById('askBtn'),
+  qaAnswerBox: document.getElementById('qaAnswerBox'),
+  claimPreviewImg: document.getElementById('claimPreviewImg'),
+  claimFileInput: document.getElementById('claimFileInput'),
+  claimAmountInput: document.getElementById('claimAmountInput'),
+  claimDescInput: document.getElementById('claimDescInput'),
+  submitClaimBtn: document.getElementById('submitClaimBtn'),
+  claimResultCard: document.getElementById('claimResultCard'),
+  claimDecisionBadge: document.getElementById('claimDecisionBadge'),
+  claimIdText: document.getElementById('claimIdText'),
+  claimPayoutText: document.getElementById('claimPayoutText'),
+  claimTurnaroundText: document.getElementById('claimTurnaroundText'),
+  weatherSummary: document.getElementById('weatherSummary'),
+  weatherBadge: document.getElementById('weatherBadge'),
+  settlementChart: document.getElementById('settlementChart'),
+  anomalyCaption: document.getElementById('anomalyCaption'),
+  engineStatusSub: document.getElementById('engineStatusSub'),
+  latencyBadge: document.getElementById('latencyBadge'),
+  statExposure: document.getElementById('statExposure'),
+  statRisk: document.getElementById('statRisk'),
+  stat64vb: document.getElementById('stat64vb'),
+  assetTableWrap: document.getElementById('assetTableWrap'),
+  claimAuditWrap: document.getElementById('claimAuditWrap'),
+  dpdpInsideList: document.getElementById('dpdpInsideList'),
+  dpdpSharedJson: document.getElementById('dpdpSharedJson')
+};
+
+function formatInr(n) {
+  return '₹' + Number(n || 0).toLocaleString('en-IN');
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function updateModeBadge(mode) {
+  if (mode === 'gemini_live' || state.geminiKey) {
+    els.modeBadge.textContent = mode === 'gemini_live' ? 'Live Gemini AI Active' : 'Gemini Key Ready';
+    els.modeBadge.className = 'mode-badge live';
+  } else if (mode === 'simulation_fallback') {
+    els.modeBadge.textContent = 'Demo Simulation (API Fallback)';
+    els.modeBadge.className = 'mode-badge sim';
+  } else {
+    els.modeBadge.textContent = 'Local AI Simulation Mode';
+    els.modeBadge.className = 'mode-badge sim';
+  }
+}
+
+async function fetchAsDataUrl(url) {
+  const res = await fetch(url);
+  const blob = await res.blob();
+  return await new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function apiHeaders() {
+  const headers = { 'Content-Type': 'application/json' };
+  if (state.geminiKey) headers['x-gemini-api-key'] = state.geminiKey;
+  return headers;
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.phone-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+  });
+}
+
+function renderSettlementChart(merchant) {
+  const history = merchant.settlementHistory7d || [];
+  const maxVal = Math.max(...history.map((d) => d.amount), 1);
+
+  els.weatherSummary.textContent = `${merchant.weatherAlert.source}: ${merchant.weatherAlert.summary}`;
+  els.weatherBadge.textContent = merchant.weatherAlert.level;
+
+  els.settlementChart.innerHTML = history
+    .map((d) => {
+      const pct = Math.max(12, Math.round((d.amount / maxVal) * 76));
+      const isAnomaly = d.amount < merchant.avgDailySettlement * 0.5;
+      return `
+        <div class="bar-col" title="${d.day}: ${formatInr(d.amount)} (${d.txns} txns)">
+          <div class="bar-val">${formatInr(d.amount)}</div>
+          <div class="bar-fill ${isAnomaly ? 'anomaly' : ''}" style="height:${pct}px"></div>
+          <div class="bar-day">${d.day}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const dip = history.find((d) => d.amount < merchant.avgDailySettlement * 0.5);
+  if (dip) {
+    const dropPct = Math.round((1 - dip.amount / merchant.avgDailySettlement) * 100);
+    els.anomalyCaption.textContent = `Paytm Soundbox Anomaly Signal: ${dip.day} volume dropped ${dropPct}% (${formatInr(dip.amount)} vs ${formatInr(merchant.avgDailySettlement)} avg) — usable as real-time outage/disaster claim corroboration.`;
+  } else {
+    els.anomalyCaption.textContent = `Paytm Soundbox Signal: Steady trading every day (~${formatInr(merchant.avgDailySettlement)}/day, no sudden outage drop) — flags uncorroborated disaster claims for video survey.`;
+  }
+}
+
+function renderMerchantHeader(merchant) {
+  els.phoneMerchantName.textContent = merchant.name;
+  els.phoneMerchantMeta.textContent = `${merchant.city} • ${merchant.device}`;
+  els.todayCollection.textContent = formatInr(merchant.todaySettlement);
+  els.todayTxns.textContent = `${merchant.totalTxnsToday} txns`;
+  els.weeklyQuotePill.textContent = `${formatInr(merchant.baselineScan.weeklyPremium)} / wk`;
+
+  const isActive = Boolean(state.policyActiveMap[merchant.id]);
+  els.shieldStatusPill.textContent = isActive ? 'Shield ACTIVE' : 'Uninsured';
+  els.shieldStatusPill.className = `shield-pill ${isActive ? 'active' : 'inactive'}`;
+  els.activatePolicyBtn.textContent = isActive
+    ? '✓ Dukaan Shield Active (₹' + merchant.baselineScan.weeklyPremium + '/wk)'
+    : '1-Tap Activate via Weekly Settlement';
+  els.activatePolicyBtn.classList.toggle('activated', isActive);
+}
+
+async function selectMerchant(merchantId) {
+  const merchant = state.merchants.find((m) => m.id === merchantId) || state.merchants[0];
+  state.activeMerchant = merchant;
+  renderMerchantHeader(merchant);
+  renderSettlementChart(merchant);
+
+  els.shopPreviewImg.src = merchant.defaultSampleShop;
+  els.shopSampleTag.textContent = 'Sample Shop Photo';
+  state.shopImageDataUrl = await fetchAsDataUrl(merchant.defaultSampleShop);
+
+  els.claimPreviewImg.src = merchant.defaultSampleClaim;
+  state.claimImageDataUrl = await fetchAsDataUrl(merchant.defaultSampleClaim);
+
+  els.quoteResultCard.classList.add('hidden');
+  els.claimResultCard.classList.add('hidden');
+  els.qaAnswerBox.classList.add('hidden');
+  els.claimAuditWrap.classList.add('hidden');
+
+  await runUnderwriteFlow();
+  await loadTruthCard();
+}
+
+async function runUnderwriteFlow() {
+  if (!state.activeMerchant) return;
+  els.runScanBtn.disabled = true;
+  els.runScanBtn.textContent = 'Scanning Shop with AI...';
+
+  try {
+    const res = await fetch('/api/underwrite', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({
+        merchantId: state.activeMerchant.id,
+        imageDataUrl: state.shopImageDataUrl
+      })
+    });
+    const data = await res.json();
+    updateModeBadge(data.mode);
+
+    const u = data.underwriting;
+    els.quoteResultCard.classList.remove('hidden');
+    els.quoteSumInsured.textContent = formatInr(u.recommendedSumInsured);
+    els.quotePremium.textContent = formatInr(u.weeklyPremium);
+    els.quoteDaily.textContent = `~${formatInr(u.dailyEquivalent)}/day holdback`;
+    els.weeklyQuotePill.textContent = `${formatInr(u.weeklyPremium)} / wk`;
+    els.quoteAssetsChips.innerHTML = u.detectedAssets
+      .map((a) => `<span class="asset-chip">${escapeHtml(a.name)} (${Math.round(a.confidence * 100)}%)</span>`)
+      .join('');
+
+    els.engineStatusSub.textContent = u.underwriterSummary;
+    els.latencyBadge.textContent = `${u.scanLatencyMs} ms`;
+    els.statExposure.textContent = formatInr(u.estimatedExposure);
+    els.statRisk.textContent = `${u.riskScore} / 100 (${u.riskBand})`;
+    els.stat64vb.textContent = `₹${data.section64VB.trancheAmountInr}/wk Pre-Paid`;
+
+    els.assetTableWrap.classList.remove('hidden');
+    els.claimAuditWrap.classList.add('hidden');
+    els.assetTableWrap.innerHTML =
+      '<strong>AI-Detected Shop Assets (Zero Field Surveyor):</strong>' +
+      u.detectedAssets
+        .map(
+          (a) => `
+          <div class="asset-row">
+            <span>${escapeHtml(a.name)}</span>
+            <strong>${formatInr(a.estValue)} • ${Math.round(a.confidence * 100)}% conf</strong>
+          </div>`
+        )
+        .join('');
+
+    els.dpdpInsideList.innerHTML = data.dpdpCompliance.keptInsidePaytm
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join('');
+    els.dpdpSharedJson.textContent = JSON.stringify(data.dpdpCompliance.sharedWithPartnerInsurer, null, 2);
+  } finally {
+    els.runScanBtn.disabled = false;
+    els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
+  }
+}
+
+async function loadTruthCard(question = '') {
+  if (!state.activeMerchant) return;
+  const res = await fetch('/api/explain', {
+    method: 'POST',
+    headers: apiHeaders(),
+    body: JSON.stringify({
+      merchantId: state.activeMerchant.id,
+      language: state.language,
+      question
+    })
+  });
+  const data = await res.json();
+  updateModeBadge(data.mode);
+
+  els.coveredList.innerHTML = data.covered.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+  els.notCoveredList.innerHTML = data.notCovered.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+  state.lastSpeechText = data.speechScript;
+
+  if (data.answer) {
+    els.qaAnswerBox.classList.remove('hidden');
+    els.qaAnswerBox.textContent = data.answer;
+  }
+}
+
+function speakTruthCard() {
+  if (!('speechSynthesis' in window) || !state.lastSpeechText) {
+    alert(state.lastSpeechText || 'Speech not supported in this browser.');
+    return;
+  }
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    els.speakBtn.textContent = '🔊 Listen on AI Soundbox';
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(state.lastSpeechText);
+  utter.lang = state.language === 'hi' ? 'hi-IN' : 'en-IN';
+  utter.rate = 0.96;
+  utter.onend = () => {
+    els.speakBtn.textContent = '🔊 Listen on AI Soundbox';
+  };
+  els.speakBtn.textContent = '⏹ Stop Soundbox Audio';
+  window.speechSynthesis.speak(utter);
+}
+
+async function runClaimFlow() {
+  if (!state.activeMerchant) return;
+  els.submitClaimBtn.disabled = true;
+  els.submitClaimBtn.textContent = 'Running AI + Soundbox Audit...';
+
+  try {
+    const res = await fetch('/api/claim', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({
+        merchantId: state.activeMerchant.id,
+        claimedAmount: Number(els.claimAmountInput.value),
+        description: els.claimDescInput.value,
+        imageDataUrl: state.claimImageDataUrl
+      })
+    });
+    const data = await res.json();
+    updateModeBadge(data.mode);
+
+    els.claimResultCard.classList.remove('hidden');
+    els.claimIdText.textContent = data.claimId;
+    els.claimPayoutText.textContent = data.approvedAmount > 0 ? formatInr(data.approvedAmount) : 'Pending Review';
+    els.claimTurnaroundText.textContent = `ETA: ${data.turnaroundEstimate}`;
+
+    els.claimDecisionBadge.textContent = data.decisionLabel;
+    if (data.decision === 'AUTO_APPROVED') {
+      els.claimDecisionBadge.className = 'decision-badge approved';
+    } else if (data.decision === 'VIDEO_SURVEYOR_ESCALATION') {
+      els.claimDecisionBadge.className = 'decision-badge escalated';
+    } else {
+      els.claimDecisionBadge.className = 'decision-badge rejected';
+    }
+
+    els.engineStatusSub.textContent = `Claim ${data.claimId} audited: Fraud Risk Score ${data.fraudRiskScore}/100`;
+    els.latencyBadge.textContent = data.decision;
+    els.assetTableWrap.classList.add('hidden');
+    els.claimAuditWrap.classList.remove('hidden');
+    els.claimAuditWrap.innerHTML =
+      `<strong>AI Claim Triage Trail (Fraud Risk Score: ${data.fraudRiskScore}/100):</strong>` +
+      data.reasoningSteps.map((s) => `<div class="audit-step">${escapeHtml(s)}</div>`).join('') +
+      `<p class="micro-consent" style="text-align:left;margin-top:6px;">${escapeHtml(data.dpdpAuditNote)}</p>`;
+  } finally {
+    els.submitClaimBtn.disabled = false;
+    els.submitClaimBtn.textContent = 'Submit & Run AI Triage';
+  }
+}
+
+function bindEvents() {
+  document.querySelectorAll('.phone-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  els.merchantSelect.addEventListener('change', (e) => selectMerchant(e.target.value));
+
+  els.keyToggleBtn.addEventListener('click', () => {
+    els.keyDrawer.classList.toggle('hidden');
+    els.geminiKeyInput.value = state.geminiKey;
+  });
+
+  els.saveKeyBtn.addEventListener('click', () => {
+    state.geminiKey = els.geminiKeyInput.value.trim();
+    if (state.geminiKey) {
+      sessionStorage.setItem('ptm_gemini_key', state.geminiKey);
+    } else {
+      sessionStorage.removeItem('ptm_gemini_key');
+    }
+    updateModeBadge(state.geminiKey ? 'gemini_live' : 'simulation');
+    els.keyDrawer.classList.add('hidden');
+  });
+
+  els.clearKeyBtn.addEventListener('click', () => {
+    state.geminiKey = '';
+    els.geminiKeyInput.value = '';
+    sessionStorage.removeItem('ptm_gemini_key');
+    updateModeBadge('simulation');
+  });
+
+  document.querySelectorAll('[data-sample-shop]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.dataset.sampleShop;
+      els.shopPreviewImg.src = url;
+      els.shopSampleTag.textContent = 'Sample Shop Photo';
+      state.shopImageDataUrl = await fetchAsDataUrl(url);
+      runUnderwriteFlow();
+    });
+  });
+
+  els.shopFileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      state.shopImageDataUrl = reader.result;
+      els.shopPreviewImg.src = reader.result;
+      els.shopSampleTag.textContent = file.name;
+      runUnderwriteFlow();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  els.runScanBtn.addEventListener('click', runUnderwriteFlow);
+
+  els.activatePolicyBtn.addEventListener('click', () => {
+    if (!state.activeMerchant) return;
+    state.policyActiveMap[state.activeMerchant.id] = true;
+    renderMerchantHeader(state.activeMerchant);
+  });
+
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.language = btn.dataset.lang;
+      document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      loadTruthCard(els.questionInput.value.trim());
+    });
+  });
+
+  els.speakBtn.addEventListener('click', speakTruthCard);
+
+  document.querySelectorAll('.q-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      els.questionInput.value = btn.dataset.q;
+      loadTruthCard(btn.dataset.q);
+    });
+  });
+
+  els.askBtn.addEventListener('click', () => loadTruthCard(els.questionInput.value.trim()));
+
+  document.querySelectorAll('[data-sample-claim]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.dataset.sampleClaim;
+      els.claimPreviewImg.src = url;
+      els.claimDescInput.value = btn.dataset.desc;
+      state.claimImageDataUrl = await fetchAsDataUrl(url);
+    });
+  });
+
+  els.claimFileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      state.claimImageDataUrl = reader.result;
+      els.claimPreviewImg.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.querySelectorAll('[data-amt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      els.claimAmountInput.value = btn.dataset.amt;
+    });
+  });
+
+  els.submitClaimBtn.addEventListener('click', runClaimFlow);
+}
+
+async function init() {
+  bindEvents();
+  const [healthRes, merchantsRes] = await Promise.all([fetch('/api/health'), fetch('/api/merchants')]);
+  const health = await healthRes.json();
+  const { merchants } = await merchantsRes.json();
+
+  state.merchants = merchants;
+  els.merchantSelect.innerHTML = merchants
+    .map((m) => `<option value="${m.id}">${m.name} (${m.category})</option>`)
+    .join('');
+
+  if (health.geminiConfigured) {
+    els.modeBadge.textContent = 'Live Gemini Key Configured';
+    els.modeBadge.className = 'mode-badge live';
+  }
+
+  await selectMerchant(merchants[0].id);
+}
+
+init();

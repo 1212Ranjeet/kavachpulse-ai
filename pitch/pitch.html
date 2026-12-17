@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Paytm Dukaan Shield AI — Stage 1 Pitch</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 9mm 10mm;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 9.2pt;
+      line-height: 1.36;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .header {
+      background: linear-gradient(135deg, #002970 0%, #0042a6 70%, #0077cc 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid #00baf2;
+    }
+    .header-left h1 {
+      font-size: 16pt;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      margin-bottom: 2px;
+    }
+    .header-left h1 span {
+      color: #5ce1ff;
+    }
+    .header-left p {
+      font-size: 8.5pt;
+      color: #dbeafe;
+      font-weight: 500;
+    }
+    .badge-col {
+      text-align: right;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(0, 186, 242, 0.2);
+      border: 1px solid #5ce1ff;
+      color: #ffffff;
+      font-size: 7.5pt;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 3px;
+    }
+    .sub-badge {
+      display: block;
+      font-size: 7.5pt;
+      color: #bfdbfe;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .card {
+      border: 1px solid #dbe4f0;
+      border-radius: 7px;
+      padding: 8px 10px;
+      background: #f8fbff;
+      break-inside: avoid;
+    }
+    .card.white {
+      background: #ffffff;
+    }
+    .card.highlight {
+      background: #f0f9ff;
+      border-color: #7dd3fc;
+    }
+    .full {
+      grid-column: 1 / -1;
+    }
+    .sec-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.5pt;
+      font-weight: 800;
+      color: #002970;
+      margin-bottom: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1.5px solid #e2e8f0;
+    }
+    .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: #002970;
+      color: #ffffff;
+      font-size: 8pt;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .num.cyan {
+      background: #0284c7;
+    }
+    ul {
+      padding-left: 14px;
+      margin-top: 2px;
+    }
+    li {
+      margin-bottom: 2.5px;
+    }
+    li:last-child {
+      margin-bottom: 0;
+    }
+    strong {
+      color: #0f172a;
+    }
+    .ai-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 5px;
+    }
+    .ai-pill {
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+    .ai-pill h4 {
+      font-size: 8.2pt;
+      color: #0369a1;
+      margin-bottom: 2px;
+    }
+    .ai-pill p {
+      font-size: 8pt;
+      color: #334155;
+      line-height: 1.28;
+    }
+    .metric-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .metric-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .metric-val {
+      font-size: 10pt;
+      font-weight: 800;
+      color: #002970;
+    }
+    .metric-lbl {
+      font-size: 7.2pt;
+      color: #475569;
+      line-height: 1.2;
+    }
+    .team-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 8.7pt;
+    }
+    .kill-note {
+      margin-top: 4px;
+      padding: 4px 7px;
+      background: #fff7ed;
+      border-left: 3px solid #ea580c;
+      font-size: 8pt;
+      color: #7c2d12;
+      border-radius: 0 4px 4px 0;
+    }
+    .footer {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.4pt;
+      color: #64748b;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-left">
+      <h1>Paytm <span>Dukaan Shield AI</span></h1>
+      <p>Zero-Surveyor, ₹49/Week Embedded Business Insurance for India's Small Merchants</p>
+    </div>
+    <div class="badge-col">
+      <span class="badge">Insurance: From Afterthought to Default</span>
+      <span class="sub-badge">Paytm Build for India AI Hackathon — Gurugram</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 1. Team and Theme -->
+    <section class="card full white">
+      <div class="sec-title"><span class="num">1</span> Team and Theme</div>
+      <div class="team-row">
+        <div><strong>Team Name:</strong> Team DukaanShield &nbsp;|&nbsp; <strong>Member:</strong> [Your Full Name] (Solo — Product, AI &amp; Full-Stack)</div>
+        <div><strong>Theme:</strong> 4. Insurance: from afterthought to default (Merchant Business + Moment of Need)</div>
+      </div>
+    </section>
+
+    <!-- 2. Customer and Problem -->
+    <section class="card white">
+      <div class="sec-title"><span class="num">2</span> Customer and Problem</div>
+      <ul>
+        <li><strong>Who:</strong> Small retail merchants (kiranas, pharmacies, dairies, repair shops, eateries) using Paytm QR &amp; Soundbox across Tier 1–4 cities.</li>
+        <li><strong>Current Coping:</strong> Virtually uninsured; absorb fire, monsoon waterlogging, short-circuit, and freezer/POS damage via savings or high-interest informal loans.</li>
+        <li><strong>What Is Broken:</strong> Field surveyor underwriting (₹1,500+ per shop) makes ₹1–2L policies unviable; ₹4k–₹8k annual lump-sum premiums deter cashflow-tight shops; dense English PDFs destroy claim trust.</li>
+      </ul>
+    </section>
+
+    <!-- 4. Market and Capture (placed cleanly beside 2 or keep 3 full-width) -->
+    <section class="card white">
+      <div class="sec-title"><span class="num">4</span> Market and Capture <span style="font-weight:500;font-size:7.6pt;color:#64748b;margin-left:auto;">(Bottom-up estimates)</span></div>
+      <ul>
+        <li><strong>Target &amp; TAM:</strong> Out of India’s ~100M merchants, Paytm serves <strong>15.1M active payment device/Soundbox merchants</strong> (Q4 FY26). ~10M retail/food/pharmacy shops at ₹49/wk (~₹2,548/yr) = <strong>~₹2,548 Cr annual GWP TAM</strong> inside Paytm alone.</li>
+        <li><strong>12–24 Month Capture:</strong> <strong>2% (~300K shops)</strong> in 12 mos (~₹76 Cr GWP); <strong>6–8% (~0.9M–1.2M shops)</strong> in 24 mos (~₹230–305 Cr GWP, ~₹35–60 Cr broking fee revenue at 15–20% take-rate).</li>
+      </ul>
+    </section>
+
+    <!-- 3. The Idea -->
+    <section class="card full highlight">
+      <div class="sec-title"><span class="num cyan">3</span> The Idea — Product &amp; Core AI Engine <span style="font-weight:600;font-size:7.7pt;color:#0369a1;margin-left:auto;">(Remove AI and the economics break)</span></div>
+      <p><strong>Paytm Dukaan Shield AI</strong> embeds sachet-sized shop, stock, and equipment cover (<strong>₹49/week</strong>, pre-paid via weekly UPI Autopay / settlement holdback) natively inside <em>Paytm for Business</em> &amp; <em>AI Soundbox</em>. Without AI, underwriting and settling micro-policies below ₹50/week collapses under manual inspection and claim ops costs.</p>
+      <div class="ai-grid">
+        <div class="ai-pill">
+          <h4>1. Vision Micro-Underwriting</h4>
+          <p>Merchant snaps 3 shop photos. Vision AI detects shop type, stock density, freezers &amp; Soundbox, fusing them with MCC, settlement stability &amp; flood risk to quote in &lt;60s—zero field inspector.</p>
+        </div>
+        <div class="ai-pill">
+          <h4>2. Vernacular Truth Card</h4>
+          <p>Voice/text LLM translates dense policy clauses into 3 Hindi/regional audio bullets tied to the shop's scanned assets—showing exact Covered vs. Not-Covered rules upfront.</p>
+        </div>
+        <div class="ai-pill">
+          <h4>3. Multimodal Claim Triage</h4>
+          <p>On loss, merchant sends damage photos + voice note. AI checks visual damage consistency &amp; cross-validates against <strong>Paytm QR/Soundbox volume drop</strong> to auto-clear small claims in hours.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Why Paytm -->
+    <section class="card white">
+      <div class="sec-title"><span class="num">5</span> Why Paytm</div>
+      <ul>
+        <li><strong>Distribution &amp; Habit:</strong> 15.1M device/Soundbox merchants already open <em>Paytm for Business</em> daily—zero external CAC and native voice nudges on <strong>AI Soundbox</strong>.</li>
+        <li><strong>Proprietary Truth Signal:</strong> Verified merchant KYC, MCC, geo-location, and daily QR cashflow velocity underwrite genuine shop activity and catch fake closure claims.</li>
+        <li><strong>Settlement Rail:</strong> Automated ₹49 weekly deduction from settlements removes renewal drop-off.</li>
+      </ul>
+    </section>
+
+    <!-- 6. Regulatory and Partner Route -->
+    <section class="card white">
+      <div class="sec-title"><span class="num">6</span> Regulatory and Partner Route</div>
+      <ul>
+        <li><strong>Licence:</strong> Distributed via <strong>Paytm Insurance Broking Pvt. Ltd. (PIBPL)</strong>—active IRDAI Direct Broker licence (<code>IRDA/DB 795/19</code>, valid through Feb 2029). Zero balance-sheet underwriting risk on Paytm.</li>
+        <li><strong>Insurer &amp; 64VB:</strong> Backed by 1–2 IRDAI general insurers (Shopkeeper / Fire / Equipment / Parametric wordings). Pre-paid weekly tranches satisfy <strong>Sec. 64VB</strong> upfront-premium rules; <strong>DPDP Act</strong> explicit opt-in shares only risk bands &amp; KYC hashes.</li>
+        <li><strong>Open Questions:</strong> (1) Insurer-approved auto-payout threshold (e.g., ≤₹5,000 vs. ₹10,000) before video surveyor review; (2) Handling paused coverage when weekly settlements dip below ₹49.</li>
+      </ul>
+    </section>
+
+    <!-- 7. First Pilot -->
+    <section class="card white">
+      <div class="sec-title"><span class="num">7</span> First Pilot (45-Day Validation Test)</div>
+      <p>Offer 1-tap <strong>₹49/week Dukaan Shield</strong> (up to ₹1.5L stock + freezer/POS cover) to <strong>2,000 active Soundbox kiranas &amp; pharmacies</strong> across Gurugram + 1 monsoon/outage-prone Tier-2 cluster vs. standard annual pitch control group.</p>
+      <div class="metric-bar">
+        <div class="metric-box">
+          <div class="metric-val">≥ 8%</div>
+          <div class="metric-lbl">1-Tap Opt-in Rate</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">≥ 70%</div>
+          <div class="metric-lbl">Week-4 Paid Retention</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">&lt; 4 hrs</div>
+          <div class="metric-lbl">AI Claim Triage Time</div>
+        </div>
+      </div>
+      <div class="kill-note"><strong>Kill Criterion:</strong> Week-4 Paid Retention &lt; 45% or Opt-in &lt; 3% kills/pivots the sachet design.</div>
+    </section>
+
+    <!-- 8. What You Need -->
+    <section class="card white">
+      <div class="sec-title"><span class="num">8</span> What You Need (For 45-Day Pilot)</div>
+      <ul>
+        <li><strong>Team:</strong> 1 PM, 2 full-stack/AI engineers, 1 PIBPL insurance partner/compliance lead, 1 vernacular UX designer.</li>
+        <li><strong>Budget:</strong> ~₹1.5–2.5L cloud + multimodal LLM inference budget, plus optional ₹2–3L Week-1 trial subsidy pool for pilot cohort.</li>
+        <li><strong>Data Access:</strong> Read-only merchant MCC, city/pin, KYC flag, and aggregated daily/weekly settlement stability bands (no consumer PII) + hyperlocal IMD weather API.</li>
+        <li><strong>Partners:</strong> 1 IRDAI-licensed general insurer via PIBPL agreeing to pre-set AI claim triage thresholds.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Paytm Build for India AI Hackathon — Gurugram Edition | Theme: Insurance: from afterthought to default</span>
+    <span>One-Page Proposal</span>
+  </footer>
+</body>
+</html>
