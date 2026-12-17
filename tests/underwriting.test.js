@@ -44,6 +44,9 @@ test('GET /api/health and /api/merchants return valid payloads', async () => {
   const mRes = await invokeRoute('GET', '/api/merchants');
   assert.equal(mRes.status, 200);
   assert.equal(mRes.json.merchants.length, 3);
+  for (const m of mRes.json.merchants) {
+    assert.ok(m.defaultClaimDesc && m.defaultClaimDesc.length > 10);
+  }
 });
 
 test('POST /api/underwrite produces quote, Sec 64VB and DPDP split', async () => {
@@ -94,14 +97,16 @@ test('POST /api/claim auto-approves small corroborated claim and escalates >cap 
   assert.equal(capRes.json.decision, 'VIDEO_SURVEYOR_ESCALATION');
   assert.equal(capRes.json.approvedAmount, 0);
 
-  // 3. Gupta Dairy has NO Soundbox drop -> anti-fraud escalation
+  // 3. Gupta Dairy has NO Soundbox drop -> anti-fraud escalation + freezer surge vision recognition
   const fraudRes = await invokeRoute('POST', '/api/claim', {
     merchantId: 'gupta-dairy',
     claimedAmount: 3500,
-    description: 'Power outage spoiled milk yesterday'
+    description: 'Power surge damaged deep freezer unit and spoiled dairy inventory yesterday.',
+    scenarioHint: '/samples/freezer-shortcircuit.png'
   });
   assert.equal(fraudRes.json.decision, 'VIDEO_SURVEYOR_ESCALATION');
   assert.equal(fraudRes.json.settlementCorroboration.passed, false);
+  assert.match(fraudRes.json.reasoningSteps[0], /compressor|electrical scorching/i);
 
   // 4. Excluded cash-in-drawer claim -> EXCLUSION_REVIEW
   const exclRes = await invokeRoute('POST', '/api/claim', {
@@ -117,6 +122,7 @@ test('Static file server serves index.html and blocks directory traversal', asyn
   const indexRes = await invokeRoute('GET', '/');
   assert.equal(indexRes.status, 200);
   assert.match(indexRes.text, /Paytm KavachPulse AI/);
+  assert.match(indexRes.text, /id="dpdpSharedRows"/);
 
   const badRes = await invokeRoute('GET', '/../../etc/passwd');
   assert.ok(badRes.status === 403 || badRes.status === 404);

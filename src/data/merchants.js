@@ -35,6 +35,7 @@ export const MERCHANTS = [
     ],
     defaultSampleShop: '/samples/kirana-shop.png',
     defaultSampleClaim: '/samples/kirana-water-damage.png',
+    defaultClaimDesc: 'Monsoon waterlogging soaked lower kirana grocery racks yesterday afternoon.',
     baselineScan: {
       detectedAssets: [
         { name: 'Dry Grocery & Packaged Stock Racks', estValue: 95000, confidence: 0.94 },
@@ -100,6 +101,7 @@ export const MERCHANTS = [
     ],
     defaultSampleShop: '/samples/pharmacy-shop.png',
     defaultSampleClaim: '/samples/freezer-shortcircuit.png',
+    defaultClaimDesc: 'Voltage spike damaged cold-chain fridge compressor and insulin stock.',
     baselineScan: {
       detectedAssets: [
         { name: 'Medicine Shelving & Prescription Stock', estValue: 185000, confidence: 0.95 },
@@ -165,6 +167,7 @@ export const MERCHANTS = [
     ],
     defaultSampleShop: '/samples/kirana-shop.png',
     defaultSampleClaim: '/samples/freezer-shortcircuit.png',
+    defaultClaimDesc: 'Power surge damaged deep freezer unit and spoiled dairy inventory yesterday.',
     baselineScan: {
       detectedAssets: [
         { name: 'Deep Freezer & Milk Chilling Cabinet', estValue: 64000, confidence: 0.94 },

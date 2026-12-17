@@ -213,7 +213,7 @@
               <div class="claim-amounts">
                 <div>
                   <span class="label">Claim ID</span>
-                  <strong id="claimIdText">CLM-PTM-000</strong>
+                  <strong id="claimIdText">—</strong>
                 </div>
                 <div>
                   <span class="label">Payout</span>
@@ -298,15 +298,11 @@
             </ul>
           </div>
           <div class="dpdp-box shared">
-            <h3>Shared With Insurer (Post-Consent)</h3>
-            <pre id="dpdpSharedJson">{
-  "kycToken": "KYC_PTM_9482A",
-  "mcc": "5411",
-  "riskBand": "LOW_MODERATE",
-  "sumInsured": 150000,
-  "weeklyPremium": 49,
-  "section64VB": "Pre-paid weekly holdback"
-}</pre>
+            <div class="dpdp-shared-head">
+              <h3>Shared With Insurer (Post-Consent)</h3>
+              <span class="consent-pill">DPDP Sec. 6 Opt-In</span>
+            </div>
+            <div id="dpdpSharedRows" class="dpdp-kv-list"></div>
           </div>
         </div>
       </div>

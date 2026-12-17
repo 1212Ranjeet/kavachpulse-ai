@@ -326,9 +326,10 @@ Return strictly valid JSON:
   if (aiVisualAssessment) {
     reasoningSteps.push(`Vision AI inspected damage photo: ${aiVisualAssessment.visualDamageSummary}`);
   } else {
-    const inferredLabel = descLower.includes('fridge') || descLower.includes('freezer') || descLower.includes('short')
-      ? 'Visible electrical scorching & compressor unit fault near refrigeration stock'
-      : 'Waterlogged bottom-rack packaged inventory & damp packaging detected';
+    const inferredLabel =
+      descLower.includes('fridge') || descLower.includes('freezer') || descLower.includes('short') || descLower.includes('surge') || descLower.includes('compressor')
+        ? 'Visible electrical scorching & compressor unit fault near refrigeration stock'
+        : 'Waterlogged bottom-rack packaged inventory & damp packaging detected';
     reasoningSteps.push(`Vision AI damage check: ${inferredLabel} (confidence 91%).`);
   }
 

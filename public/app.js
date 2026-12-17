@@ -3,6 +3,7 @@ const state = {
   activeMerchant: null,
   shopImageDataUrl: '',
   claimImageDataUrl: '',
+  claimScenarioHint: '',
   language: 'hi',
   policyActiveMap: {},
   geminiKey: sessionStorage.getItem('ptm_gemini_key') || '',
@@ -61,7 +62,7 @@ const els = {
   assetTableWrap: document.getElementById('assetTableWrap'),
   claimAuditWrap: document.getElementById('claimAuditWrap'),
   dpdpInsideList: document.getElementById('dpdpInsideList'),
-  dpdpSharedJson: document.getElementById('dpdpSharedJson')
+  dpdpSharedRows: document.getElementById('dpdpSharedRows')
 };
 
 function formatInr(n) {
@@ -172,8 +173,11 @@ async function selectMerchant(merchantId) {
   state.shopImageDataUrl = await fetchAsDataUrl(merchant.defaultSampleShop);
 
   els.claimPreviewImg.src = merchant.defaultSampleClaim;
+  els.claimDescInput.value = merchant.defaultClaimDesc || '';
+  state.claimScenarioHint = merchant.defaultSampleClaim;
   state.claimImageDataUrl = await fetchAsDataUrl(merchant.defaultSampleClaim);
 
+  els.questionInput.value = '';
   els.quoteResultCard.classList.add('hidden');
   els.claimResultCard.classList.add('hidden');
   els.qaAnswerBox.classList.add('hidden');
@@ -233,7 +237,25 @@ async function runUnderwriteFlow() {
     els.dpdpInsideList.innerHTML = data.dpdpCompliance.keptInsidePaytm
       .map((item) => `<li>${escapeHtml(item)}</li>`)
       .join('');
-    els.dpdpSharedJson.textContent = JSON.stringify(data.dpdpCompliance.sharedWithPartnerInsurer, null, 2);
+
+    const shared = data.dpdpCompliance.sharedWithPartnerInsurer;
+    const rows = [
+      ['Broker Entity', 'PIBPL (IRDA/DB 795/19)'],
+      ['KYC Token', shared.kycToken],
+      ['MCC & Pin Code', `${shared.mcc} • ${shared.pinCode}`],
+      ['Risk Band', shared.riskBand],
+      ['Cover / Premium', `${formatInr(shared.sumInsured)} • ${formatInr(shared.weeklyPremium)}/wk`],
+      ['Sec. 64VB Rail', shared.section64VBMode]
+    ];
+    els.dpdpSharedRows.innerHTML = rows
+      .map(
+        ([label, val]) => `
+        <div class="dpdp-kv-row">
+          <span class="dpdp-kv-label">${escapeHtml(label)}</span>
+          <span class="dpdp-kv-val">${escapeHtml(val)}</span>
+        </div>`
+      )
+      .join('');
   } finally {
     els.runScanBtn.disabled = false;
     els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
@@ -297,7 +319,8 @@ async function runClaimFlow() {
         merchantId: state.activeMerchant.id,
         claimedAmount: Number(els.claimAmountInput.value),
         description: els.claimDescInput.value,
-        imageDataUrl: state.claimImageDataUrl
+        imageDataUrl: state.claimImageDataUrl,
+        scenarioHint: state.claimScenarioHint
       })
     });
     const data = await res.json();
@@ -416,6 +439,7 @@ function bindEvents() {
       const url = btn.dataset.sampleClaim;
       els.claimPreviewImg.src = url;
       els.claimDescInput.value = btn.dataset.desc;
+      state.claimScenarioHint = url;
       state.claimImageDataUrl = await fetchAsDataUrl(url);
     });
   });
@@ -423,6 +447,7 @@ function bindEvents() {
   els.claimFileInput.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    state.claimScenarioHint = file.name;
     const reader = new FileReader();
     reader.onloadend = () => {
       state.claimImageDataUrl = reader.result;
