@@ -102,7 +102,7 @@ export async function requestHandler(req, res) {
     if (req.method === 'GET' && urlPath === '/api/health') {
       return sendJson(res, 200, {
         status: 'ok',
-        service: 'paytm-dukaan-shield-ai',
+        service: 'kavachpulse-ai',
         geminiConfigured: Boolean(process.env.GEMINI_API_KEY)
       });
     }
@@ -166,6 +166,6 @@ if (isMain) {
   const port = Number(process.env.PORT) || 3000;
   const server = createAppServer();
   server.listen(port, '127.0.0.1', () => {
-    console.log(`Paytm Dukaan Shield AI running at http://127.0.0.1:${port}`);
+    console.log(`Paytm KavachPulse AI running at http://127.0.0.1:${port}`);
   });
 }

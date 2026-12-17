@@ -112,7 +112,7 @@ export async function runUnderwriting({ merchantId, imageDataUrl, customNote = '
 
   if (effectiveKey && imagePart) {
     try {
-      const prompt = `You are an Indian commercial micro-insurance underwriter for Paytm Dukaan Shield AI.
+      const prompt = `You are an Indian commercial micro-insurance underwriter for Paytm KavachPulse AI.
 Inspect this retail shop photo along with the merchant's Paytm profile:
 - Shop: ${merchant.name} (${merchant.category}, MCC ${merchant.mcc}, ${merchant.city})
 - Active days (30d): ${merchant.activeDays30d}/30, Avg daily QR settlement: INR ${merchant.avgDailySettlement}
@@ -211,7 +211,7 @@ export async function explainPolicy({ merchantId, language = 'hi', question = ''
   if (question.trim()) {
     if (effectiveKey) {
       try {
-        const prompt = `You are Paytm Dukaan Shield AI's honest vernacular insurance explainer for ${merchant.name} (${merchant.category}).
+        const prompt = `You are Paytm KavachPulse AI's honest vernacular insurance explainer for ${merchant.name} (${merchant.category}).
 Policy weekly premium: INR ${scan.weeklyPremium}, Sum Insured: INR ${scan.recommendedSumInsured}.
 Covered rules: ${JSON.stringify(scan.coveredItemsEn)}
 Not covered rules: ${JSON.stringify(scan.notCoveredEn)}
@@ -242,15 +242,15 @@ Return strictly valid JSON: {"answer": string}`;
           : 'Micro-claims up to ₹5,000 are triaged by AI from your photo + voice note and settlement history within 4 hours straight to your linked Paytm bank account.';
       } else {
         answer = isHindi
-          ? `आपकी ₹${scan.weeklyPremium}/सप्ताह की Dukaan Shield पॉलिसी ₹${scan.recommendedSumInsured.toLocaleString('en-IN')} तक आग, बाढ़, शॉर्ट-सर्किट और उपकरण खराबी से सुरक्षा देती है। एक्सपायरी सामान और बिना सबूत कैश चोरी कवर नहीं है।`
-          : `Your ₹${scan.weeklyPremium}/week Dukaan Shield covers up to ₹${scan.recommendedSumInsured.toLocaleString('en-IN')} against fire, waterlogging, short-circuit, and equipment damage. Expired goods and unverified cash loss are excluded.`;
+          ? `आपकी ₹${scan.weeklyPremium}/सप्ताह की KavachPulse पॉलिसी ₹${scan.recommendedSumInsured.toLocaleString('en-IN')} तक आग, बाढ़, शॉर्ट-सर्किट और उपकरण खराबी से सुरक्षा देती है। एक्सपायरी सामान और बिना सबूत कैश चोरी कवर नहीं है।`
+          : `Your ₹${scan.weeklyPremium}/week KavachPulse covers up to ₹${scan.recommendedSumInsured.toLocaleString('en-IN')} against fire, waterlogging, short-circuit, and equipment damage. Expired goods and unverified cash loss are excluded.`;
       }
     }
   }
 
   const speechScript = isHindi
     ? `नमस्ते ${merchant.owner} जी। आपकी ${merchant.name} के लिए ₹${scan.weeklyPremium} प्रति सप्ताह की दुकान शील्ड पॉलिसी में तीन मुख्य फायदे हैं: ${covered.join('। ')}। ध्यान रखें, यह बातें कवर नहीं हैं: ${notCovered[0]}।`
-    : `Hello ${merchant.owner}. Under your ₹${scan.weeklyPremium} per week Dukaan Shield plan for ${merchant.name}: ${covered.join('. ')}. Please note key exclusions: ${notCovered[0]}.`;
+    : `Hello ${merchant.owner}. Under your ₹${scan.weeklyPremium} per week KavachPulse plan for ${merchant.name}: ${covered.join('. ')}. Please note key exclusions: ${notCovered[0]}.`;
 
   return {
     mode,
@@ -288,7 +288,7 @@ export async function triageClaim({
 
   if (effectiveKey && imagePart) {
     try {
-      const prompt = `You are Paytm Dukaan Shield AI's micro-claim triage auditor.
+      const prompt = `You are Paytm KavachPulse AI's micro-claim triage auditor.
 Inspect this damage photo and compare it against the merchant's claim & Paytm Soundbox signal:
 - Merchant: ${merchant.name} (${merchant.category})
 - Claimed amount: INR ${amount} (Auto-payout cap: INR ${AUTO_PAYOUT_CAP_INR})

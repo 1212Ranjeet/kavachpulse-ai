@@ -10,9 +10,9 @@ struct TeamInfo: Codable {
     let theme: String
 }
 
-let baseDir = URL(fileURLWithPath: "/Users/ranjeetsingh/.gemini/antigravity/scratch/paytm-dukaan-shield-ai/pitch")
+let baseDir = URL(fileURLWithPath: "/Users/ranjeetsingh/.gemini/antigravity/scratch/kavachpulse-ai/pitch")
 let teamInfoURL = baseDir.appendingPathComponent("team_info.json")
-let pdfOutURL = baseDir.appendingPathComponent("Paytm_Dukaan_Shield_AI_Pitch.pdf")
+let pdfOutURL = baseDir.appendingPathComponent("Paytm_KavachPulse_AI_Pitch.pdf")
 let previewOutURL = URL(fileURLWithPath: "/tmp/pitch_preview.png")
 
 let teamData = try Data(contentsOf: teamInfoURL)
@@ -174,7 +174,7 @@ pdfCtx.restoreGState()
 
 drawText(pdfCtx, makeAttr([
     ("Paytm ", fTitle, white),
-    ("Dukaan Shield AI", fTitle, cyanLight)
+    ("KavachPulse AI", fTitle, cyanLight)
 ], lineHeight: 18, paraSpacing: 0), in: topRect(36, 23, 330, 20))
 
 drawText(pdfCtx, makeAttr([
@@ -226,7 +226,7 @@ drawText(pdfCtx, makeAttr([
 // 3. THE IDEA (topY=278, h=152)
 drawSectionCard(pdfCtx, x: 24, topY: 278, w: 547, h: 152, num: "3", title: "The Idea — Product & Core AI Engine", note: "(Remove AI and economics break)", highlight: true)
 drawText(pdfCtx, makeAttr([
-    ("Paytm Dukaan Shield AI ", fBold, slate900),
+    ("Paytm KavachPulse AI ", fBold, slate900),
     ("embeds sachet-sized shop, stock, and equipment cover (", fRegular, slate700),
     ("₹49/week", fBold, slate900),
     (", pre-paid via weekly UPI Autopay / settlement holdback) natively inside ", fRegular, slate700),
@@ -282,7 +282,7 @@ drawText(pdfCtx, makeAttr([
 drawSectionCard(pdfCtx, x: 24, topY: 606, w: 268.5, h: 198, num: "7", title: "First Pilot (45-Day Validation Test)")
 drawText(pdfCtx, makeAttr([
     ("Test 1-tap ", fRegular, slate700),
-    ("₹49/week Dukaan Shield", fBold, slate900),
+    ("₹49/week KavachPulse", fBold, slate900),
     (" (up to ₹1.5L stock + freezer/POS cover) across ", fRegular, slate700),
     ("2,000 active Soundbox kiranas & pharmacies", fBold, slate900),
     (" in Gurugram + 1 outage/flood-prone Tier-2 cluster vs. standard annual pitch control group.", fRegular, slate700)

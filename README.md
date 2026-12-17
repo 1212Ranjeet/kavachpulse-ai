@@ -1,8 +1,8 @@
-# Paytm Dukaan Shield AI
+# Paytm KavachPulse AI
 
 **Theme:** `4. Insurance: from afterthought to default` — Paytm Build for India AI Hackathon (Gurugram Edition)
 
-**Paytm Dukaan Shield AI** is a zero-surveyor, sachet-sized (`₹49/week`) business, stock, and equipment micro-insurance product built natively for *Paytm for Business* and *Paytm AI Soundbox* merchants.
+**Paytm KavachPulse AI** is a zero-surveyor, sachet-sized (`₹49/week`) business, stock, and equipment micro-insurance product built natively for *Paytm for Business* and *Paytm AI Soundbox* merchants—combining shop Vision AI with Paytm’s live QR/Soundbox cashflow pulse.
 
 ---
 
@@ -44,7 +44,7 @@ npm test
 ---
 
 ## Repository Structure
-- `pitch/Paytm_Dukaan_Shield_AI_Pitch.pdf` — 1-page Stage 1 Hackathon Pitch PDF (covering all 8 required sections)
+- `pitch/Paytm_KavachPulse_AI_Pitch.pdf` — 1-page Stage 1 Hackathon Pitch PDF (covering all 8 required sections)
 - `src/server.js` — Node.js HTTP server & API router
 - `src/engine/underwriting.js` — Gemini Multimodal Vision + deterministic fallback underwriting, vernacular truth card, and Soundbox claim triage engine
 - `src/data/merchants.js` — Curated Paytm Soundbox merchant profiles (including outage-corroborated and anti-fraud test cases)

@@ -156,7 +156,7 @@ function renderMerchantHeader(merchant) {
   els.shieldStatusPill.textContent = isActive ? 'Shield ACTIVE' : 'Uninsured';
   els.shieldStatusPill.className = `shield-pill ${isActive ? 'active' : 'inactive'}`;
   els.activatePolicyBtn.textContent = isActive
-    ? '✓ Dukaan Shield Active (₹' + merchant.baselineScan.weeklyPremium + '/wk)'
+    ? '✓ KavachPulse Active (₹' + merchant.baselineScan.weeklyPremium + '/wk)'
     : '1-Tap Activate via Weekly Settlement';
   els.activatePolicyBtn.classList.toggle('activated', isActive);
 }

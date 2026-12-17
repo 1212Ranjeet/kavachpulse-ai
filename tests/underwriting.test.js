@@ -116,7 +116,7 @@ test('POST /api/claim auto-approves small corroborated claim and escalates >cap 
 test('Static file server serves index.html and blocks directory traversal', async () => {
   const indexRes = await invokeRoute('GET', '/');
   assert.equal(indexRes.status, 200);
-  assert.match(indexRes.text, /Paytm Dukaan Shield AI/);
+  assert.match(indexRes.text, /Paytm KavachPulse AI/);
 
   const badRes = await invokeRoute('GET', '/../../etc/passwd');
   assert.ok(badRes.status === 403 || badRes.status === 404);
