@@ -183,18 +183,22 @@ body {
 }
 
 .workspace {
-  max-width: 1340px;
+  max-width: 1360px;
   margin: 18px auto;
-  padding: 0 20px 28px;
+  padding: 0 22px 30px;
   display: grid;
-  grid-template-columns: 390px 1fr;
-  gap: 22px;
+  grid-template-columns: 404px 1fr;
+  gap: 26px;
   align-items: start;
 }
 
 @media (max-width: 980px) {
   .workspace {
     grid-template-columns: 1fr;
+  }
+  .iphone-shell {
+    max-width: 404px;
+    margin: 0 auto;
   }
 }
 
@@ -221,28 +225,118 @@ body {
   background: var(--cyan);
 }
 
-/* PHONE FRAME */
-.phone-frame {
-  background: #f8fafc;
-  border: 8px solid #0f172a;
-  border-radius: 30px;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
-  overflow: hidden;
+/* IPHONE 17 TITANIUM CHASSIS & DYNAMIC ISLAND */
+.iphone-shell {
   position: relative;
+  padding: 10px;
+  border-radius: 54px;
+  background: linear-gradient(145deg, #4b5563 0%, #1f2937 32%, #111827 68%, #374151 100%);
+  box-shadow:
+    0 24px 55px rgba(15, 23, 42, 0.28),
+    0 6px 16px rgba(15, 23, 42, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.6);
 }
 
-.phone-notch {
-  width: 120px;
-  height: 16px;
-  background: #0f172a;
-  margin: 0 auto;
-  border-radius: 0 0 12px 12px;
+.hw-btn {
+  position: absolute;
+  background: linear-gradient(180deg, #4b5563, #1f2937);
+  border-radius: 3px;
+  z-index: 2;
+}
+
+.hw-action { left: -3px; top: 108px; width: 3px; height: 26px; }
+.hw-vol-up { left: -3px; top: 150px; width: 3px; height: 48px; }
+.hw-vol-down { left: -3px; top: 208px; width: 3px; height: 48px; }
+.hw-power { right: -3px; top: 170px; width: 3px; height: 74px; }
+.hw-camera { right: -2.5px; top: 345px; width: 2.5px; height: 52px; background: #0f172a; border: 1px solid #475569; }
+
+.phone-frame {
+  background: #f8fafc;
+  border: 4px solid #07090e;
+  border-radius: 44px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.ios-status-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 6px 10px 10px;
+  color: #ffffff;
+}
+
+.ios-time {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  padding-left: 4px;
+}
+
+.dynamic-island {
+  width: 104px;
+  height: 27px;
+  background: #05070b;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.di-sensor {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #1e293b 0%, #05070b 75%);
+}
+
+.di-camera {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #38bdf8 0%, #1e3a8a 42%, #05070b 78%);
+  border: 1.5px solid #1e293b;
+}
+
+.ios-status-icons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  padding-right: 2px;
+}
+
+.ios-5g {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 .phone-header {
-  background: var(--navy);
+  background: linear-gradient(180deg, #001f57 0%, var(--navy) 55%, #00358f 100%);
   color: #fff;
-  padding: 8px 14px 0;
+  padding: 6px 14px 0;
+}
+
+.ios-home-bar {
+  background: #f8fafc;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid rgba(226, 232, 240, 0.6);
+}
+
+.ios-home-bar span {
+  width: 124px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.28);
 }
 
 .phone-header-top {
@@ -336,8 +430,9 @@ body {
 
 .phone-body {
   padding: 12px;
-  max-height: 670px;
+  height: 590px;
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .tab-panel {
@@ -346,6 +441,18 @@ body {
 
 .tab-panel.active {
   display: block;
+  animation: fadeSlideIn 0.22s ease;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .card-block {
@@ -489,6 +596,11 @@ body {
   filter: brightness(1.07);
 }
 
+.quote-card,
+.claim-result {
+  animation: fadeSlideIn 0.25s ease;
+}
+
 .quote-card {
   background: var(--sky-bg);
   border-color: #7dd3fc;
@@ -553,6 +665,26 @@ body {
 
 .btn-activate.activated {
   background: #0f766e;
+}
+
+.activation-receipt {
+  margin-top: 7px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  animation: fadeSlideIn 0.2s ease;
+}
+
+.btn-soundbox.is-speaking {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0369a1;
+  box-shadow: 0 0 0 3px rgba(0, 186, 242, 0.28);
 }
 
 .micro-consent {
@@ -885,6 +1017,12 @@ body {
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 9px 11px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-tile:hover {
+  border-color: #7dd3fc;
+  box-shadow: 0 2px 8px rgba(0, 186, 242, 0.08);
 }
 
 .stat-tile .label {

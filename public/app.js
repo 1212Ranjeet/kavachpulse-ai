@@ -37,6 +37,7 @@ const els = {
   quoteDaily: document.getElementById('quoteDaily'),
   quoteAssetsChips: document.getElementById('quoteAssetsChips'),
   activatePolicyBtn: document.getElementById('activatePolicyBtn'),
+  activationReceipt: document.getElementById('activationReceipt'),
   speakBtn: document.getElementById('speakBtn'),
   coveredList: document.getElementById('coveredList'),
   notCoveredList: document.getElementById('notCoveredList'),
@@ -221,6 +222,7 @@ function renderMerchantHeader(merchant) {
     ? '✓ KavachPulse Active (₹' + merchant.baselineScan.weeklyPremium + '/wk)'
     : '1-Tap Activate via Weekly Settlement';
   els.activatePolicyBtn.classList.toggle('activated', isActive);
+  els.activationReceipt.classList.toggle('hidden', !isActive);
 }
 
 function highlightShopSampleBtn(samplePath) {
@@ -382,6 +384,7 @@ function speakTruthCard() {
   if (window.speechSynthesis.speaking) {
     window.speechSynthesis.cancel();
     els.speakBtn.textContent = '🔊 Listen on AI Soundbox';
+    els.speakBtn.classList.remove('is-speaking');
     return;
   }
   const utter = new SpeechSynthesisUtterance(state.lastSpeechText);
@@ -389,8 +392,10 @@ function speakTruthCard() {
   utter.rate = 0.96;
   utter.onend = () => {
     els.speakBtn.textContent = '🔊 Listen on AI Soundbox';
+    els.speakBtn.classList.remove('is-speaking');
   };
   els.speakBtn.textContent = '⏹ Stop Soundbox Audio';
+  els.speakBtn.classList.add('is-speaking');
   window.speechSynthesis.speak(utter);
 }
 
