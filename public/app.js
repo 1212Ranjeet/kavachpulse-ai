@@ -873,16 +873,15 @@ function bindEvents() {
     if (!state.activeMerchant) return;
     const m = state.activeMerchant;
     const prem = m.baselineScan.weeklyPremium;
-    const sum = formatInr(m.baselineScan.recommendedSumInsured);
-    const simpleEnglishVoice = `Rain alert in ${m.city}. Protect your ${m.name} stock and fridge worth ${sum} for just ${prem} rupees a week. Tap Protect My Shop on your screen.`;
-    const displayLine = `Heavy rain alert in ${m.city} — protect your ${sum} shop stock & fridge for ₹${prem}/week.`;
+    const simpleEnglishVoice = `Rain alert in ${m.city}. Protect your ${m.name} shop and fridge for just ${prem} rupees a week. Tap Protect My Shop on your screen.`;
+    const displayLine = `Heavy rain alert in ${m.city} — protect your shop & fridge for just ₹${prem}/week.`;
     const hinglishHint = `Aaj ${m.city} mein baarish ka alert hai — apni dukaan sirf ₹${prem}/hafta mein protect karein.`;
 
     els.soundboxLiveBanner.classList.remove('hidden');
     els.soundboxLiveBanner.innerHTML =
       `<strong>🔊 Paytm AI Soundbox Voice Alert:</strong> "${escapeHtml(displayLine)}"` +
       `<div style="font-size:11px;color:#bae6fd;margin-top:3px;">Hinglish: "${escapeHtml(hinglishHint)}"</div>`;
-    els.stormNudgeCopy.textContent = `Heavy rain expected in ${m.city}. Cover your ${sum} stock & fridge for ₹${prem}/week.`;
+    els.stormNudgeCopy.textContent = `Heavy rain expected in ${m.city}. Protect your shop & fridge for just ₹${prem}/week.`;
     els.stormNudgeBanner.classList.remove('hidden');
     switchTab('scan');
     showDynamicIsland(`Rain Alert • Protect ₹${prem}/wk`, 'amber', 4500);
