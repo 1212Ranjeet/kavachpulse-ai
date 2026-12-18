@@ -9,7 +9,8 @@ const state = {
   language: 'hi',
   policyActiveMap: {},
   geminiKey: sessionStorage.getItem('ptm_gemini_key') || '',
-  lastSpeechText: ''
+  lastSpeechText: '',
+  diTimer: null
 };
 
 const ROUTE_TO_PAGE = {
@@ -68,6 +69,18 @@ const els = {
   clearKeyBtn: document.getElementById('clearKeyBtn'),
   phoneMerchantName: document.getElementById('phoneMerchantName'),
   phoneMerchantMetaText: document.getElementById('phoneMerchantMetaText'),
+  dynamicIsland: document.getElementById('dynamicIsland'),
+  diLiveDot: document.getElementById('diLiveDot'),
+  diLiveText: document.getElementById('diLiveText'),
+  stormNudgeBanner: document.getElementById('stormNudgeBanner'),
+  dismissStormBtn: document.getElementById('dismissStormBtn'),
+  stormNudgeCopy: document.getElementById('stormNudgeCopy'),
+  stormQuickActivateBtn: document.getElementById('stormQuickActivateBtn'),
+  triggerStormBtn: document.getElementById('triggerStormBtn'),
+  soundboxLiveBanner: document.getElementById('soundboxLiveBanner'),
+  removeAiToggle: document.getElementById('removeAiToggle'),
+  noAiCollapseBox: document.getElementById('noAiCollapseBox'),
+  underwriteDetails: document.getElementById('underwriteDetails'),
   shieldStatusPill: document.getElementById('shieldStatusPill'),
   todayCollection: document.getElementById('todayCollection'),
   todayTxns: document.getElementById('todayTxns'),
@@ -179,6 +192,22 @@ function formatDecisionLabel(decision) {
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function showDynamicIsland(message, tone = 'cyan', durationMs = 3400) {
+  if (state.diTimer) clearTimeout(state.diTimer);
+  els.dynamicIsland.className = `dynamic-island expanded tone-${tone}`;
+  els.diLiveDot.classList.remove('hidden');
+  els.diLiveText.classList.remove('hidden');
+  els.diLiveText.textContent = message;
+
+  if (durationMs > 0) {
+    state.diTimer = setTimeout(() => {
+      els.dynamicIsland.className = 'dynamic-island';
+      els.diLiveDot.classList.add('hidden');
+      els.diLiveText.classList.add('hidden');
+    }, durationMs);
+  }
 }
 
 function navigateToPage(pageName, pushHistory = true) {
@@ -341,6 +370,13 @@ async function selectMerchant(merchantId) {
 
   els.questionInput.value = '';
   els.scanErrorBox.classList.add('hidden');
+  els.stormNudgeBanner.classList.add('hidden');
+  els.soundboxLiveBanner.classList.add('hidden');
+  els.removeAiToggle.checked = false;
+  els.noAiCollapseBox.classList.add('hidden');
+  els.underwriteDetails.classList.remove('hidden');
+  els.runScanBtn.disabled = false;
+  els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
   els.quoteResultCard.classList.add('hidden');
   els.claimResultCard.classList.add('hidden');
   els.qaAnswerBox.classList.add('hidden');
@@ -372,6 +408,7 @@ async function runUnderwriteFlow() {
   els.runScanBtn.textContent = 'Scanning Shop with AI...';
   els.engineStatusSub.textContent = 'Running Vision AI asset scan + Paytm settlement check...';
   els.latencyBadge.textContent = 'Scanning...';
+  showDynamicIsland('Vision AI Scanning...', 'cyan', 0);
 
   try {
     const [res] = await Promise.all([
@@ -431,14 +468,18 @@ async function runUnderwriteFlow() {
     );
 
     els.quoteResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    showDynamicIsland(`${formatInr(u.recommendedSumInsured)} • ${formatInr(u.weeklyPremium)}/wk`, 'cyan', 3400);
   } catch (err) {
     els.scanErrorBox.textContent = err.message || 'Could not complete scan. Please try again.';
     els.scanErrorBox.classList.remove('hidden');
     els.latencyBadge.textContent = 'Error';
+    showDynamicIsland('Scan Failed', 'amber', 2500);
   } finally {
     els.scanBeam.classList.add('hidden');
-    els.runScanBtn.disabled = false;
-    els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
+    if (!els.removeAiToggle.checked) {
+      els.runScanBtn.disabled = false;
+      els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
+    }
   }
 }
 
@@ -537,6 +578,11 @@ async function runClaimFlow() {
       `<p class="micro-consent" style="text-align:left;margin-top:6px;">${escapeHtml(data.dpdpAuditNote)}</p>`;
 
     els.claimResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (data.decision === 'AUTO_APPROVED') {
+      showDynamicIsland(`${formatInr(data.approvedAmount)} Auto-Approved`, 'green', 3800);
+    } else {
+      showDynamicIsland('Video Survey Required', 'amber', 3800);
+    }
   } finally {
     els.submitClaimBtn.disabled = false;
     els.submitClaimBtn.textContent = 'Submit & Run AI Triage';
@@ -700,6 +746,63 @@ function bindEvents() {
     if (!state.activeMerchant) return;
     state.policyActiveMap[state.activeMerchant.id] = true;
     renderMerchantHeader(state.activeMerchant);
+    showDynamicIsland(`Shield Active • ₹${state.activeMerchant.baselineScan.weeklyPremium}/wk`, 'green', 3400);
+  });
+
+  els.triggerStormBtn.addEventListener('click', () => {
+    if (!state.activeMerchant) return;
+    const m = state.activeMerchant;
+    const prem = m.baselineScan.weeklyPremium;
+    const sum = formatInr(m.baselineScan.recommendedSumInsured);
+    const hindiAlert = `नमस्ते ${m.owner} जी! आज ${m.city} में तेज बारिश व बिजली फॉल्ट का अलर्ट है। आपकी ${m.name} के ${sum} स्टॉक की सुरक्षा सिर्फ ₹${prem}/सप्ताह में शुरू करें?`;
+
+    els.soundboxLiveBanner.classList.remove('hidden');
+    els.soundboxLiveBanner.innerHTML = `<strong>🔊 Paytm AI Soundbox Proactive Nudge:</strong> "${escapeHtml(hindiAlert)}"`;
+    els.stormNudgeCopy.textContent = `IMD heavy rain alert near ${m.city}. Protect ${sum} stock & chiller right now.`;
+    els.stormNudgeBanner.classList.remove('hidden');
+    switchTab('scan');
+    showDynamicIsland(`IMD Storm Alert • ₹${prem}/wk`, 'amber', 4200);
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(hindiAlert);
+      utter.lang = 'hi-IN';
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    }
+  });
+
+  els.dismissStormBtn.addEventListener('click', () => {
+    els.stormNudgeBanner.classList.add('hidden');
+  });
+
+  els.stormQuickActivateBtn.addEventListener('click', () => {
+    if (!state.activeMerchant) return;
+    state.policyActiveMap[state.activeMerchant.id] = true;
+    renderMerchantHeader(state.activeMerchant);
+    els.stormNudgeBanner.classList.add('hidden');
+    showDynamicIsland(`Shield Active • ₹${state.activeMerchant.baselineScan.weeklyPremium}/wk`, 'green', 3400);
+  });
+
+  els.removeAiToggle.addEventListener('change', (e) => {
+    const removed = e.target.checked;
+    els.noAiCollapseBox.classList.toggle('hidden', !removed);
+    els.underwriteDetails.classList.toggle('hidden', removed);
+    if (removed) {
+      els.assetTableWrap.classList.add('hidden');
+      els.claimAuditWrap.classList.add('hidden');
+      els.latencyBadge.textContent = 'AI Offline';
+      els.engineStatusSub.textContent = 'AI removed: ₹1,500+ field survey & ₹600+ manual adjuster make ₹49/wk policy unviable.';
+      els.runScanBtn.disabled = true;
+      els.runScanBtn.textContent = 'AI Disabled — Field Survey Needed';
+      showDynamicIsland('AI Removed — Unviable', 'amber', 3200);
+    } else {
+      els.latencyBadge.textContent = 'Ready';
+      els.engineStatusSub.textContent = 'AI restored: Tap "Scan Shop & Generate Quote" on the phone to run Vision AI underwriting.';
+      els.runScanBtn.disabled = false;
+      els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
+      showDynamicIsland('AI Engine Restored', 'green', 2400);
+    }
   });
 
   document.querySelectorAll('.lang-btn').forEach((btn) => {

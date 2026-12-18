@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paytm KavachPulse AI — Interactive Prototype</title>
-  <link rel="stylesheet" href="/styles.css?v=7" />
+  <link rel="stylesheet" href="/styles.css?v=8" />
 </head>
 <body>
   <header class="topbar">
@@ -75,8 +75,10 @@
             <div class="phone-header">
               <div class="ios-status-bar">
                 <span class="ios-time">9:41</span>
-                <div class="dynamic-island" aria-hidden="true">
+                <div id="dynamicIsland" class="dynamic-island" aria-hidden="true">
                   <span class="di-sensor"></span>
+                  <span id="diLiveDot" class="di-live-dot hidden"></span>
+                  <span id="diLiveText" class="di-live-text hidden">Scanning...</span>
                   <span class="di-camera"></span>
                 </div>
                 <div class="ios-status-icons" aria-hidden="true">
@@ -126,6 +128,18 @@
             </div>
 
             <div class="phone-body">
+              <!-- MOMENT-OF-NEED STORM NUDGE BANNER -->
+              <div id="stormNudgeBanner" class="storm-nudge hidden">
+                <div class="storm-nudge-head">
+                  <strong>⚡ IMD Rain Alert • Moment of Need</strong>
+                  <button id="dismissStormBtn" class="storm-close" type="button" aria-label="Dismiss">×</button>
+                </div>
+                <p id="stormNudgeCopy">Heavy rain expected in Gurugram. Protect ₹1,50,000 stock &amp; chiller now.</p>
+                <button id="stormQuickActivateBtn" class="btn-storm-activate" type="button">
+                  1-Tap Protect Now (₹49/wk)
+                </button>
+              </div>
+
               <!-- TAB 1: SHOP SCAN -->
               <div id="tab-scan" class="tab-panel active">
                 <div class="card-block">
@@ -299,8 +313,12 @@
               <h2>1. Paytm Soundbox Cashflow &amp; Weather Signal</h2>
               <p id="weatherSummary" class="panel-sub">Loading IMD hyperlocal feed...</p>
             </div>
-            <span id="weatherBadge" class="sev-pill">Moderate Alert</span>
+            <div class="panel-head-actions">
+              <button id="triggerStormBtn" class="btn-storm-trigger" type="button">⚡ Simulate Storm Nudge</button>
+              <span id="weatherBadge" class="sev-pill">Moderate Alert</span>
+            </div>
           </div>
+          <div id="soundboxLiveBanner" class="soundbox-nudge-box hidden"></div>
           <div id="settlementChart" class="chart-bars"></div>
           <div id="anomalyCaption" class="anomaly-caption"></div>
         </div>
@@ -311,7 +329,26 @@
               <h2>2. Live AI Engine Reasoning <span class="why-ai">(Remove AI → Economics Break)</span></h2>
               <p id="engineStatusSub" class="panel-sub">Tap "Scan Shop &amp; Generate Quote" on the phone to run Vision AI underwriting.</p>
             </div>
-            <span id="latencyBadge" class="latency-pill">Ready</span>
+            <div class="panel-head-actions">
+              <label class="ai-kill-toggle" title="Test Paytm's rule: If AI is removed, the idea no longer works">
+                <input id="removeAiToggle" type="checkbox" />
+                <span>Simulate: Remove AI</span>
+              </label>
+              <span id="latencyBadge" class="latency-pill">Ready</span>
+            </div>
+          </div>
+
+          <div id="noAiCollapseBox" class="no-ai-collapse hidden">
+            <div class="no-ai-head">
+              <strong>✕ Economics Broken Without AI</strong>
+              <span>₹49/wk Micro-Policy Unviable</span>
+            </div>
+            <div class="no-ai-grid">
+              <div class="no-ai-item"><span>Field Survey Cost</span><strong>₹1,500+ / shop</strong></div>
+              <div class="no-ai-item"><span>Onboarding Time</span><strong>4–7 Days Manual</strong></div>
+              <div class="no-ai-item"><span>Policy Trust</span><strong>32-Page English PDF</strong></div>
+              <div class="no-ai-item"><span>Claim Ops Cost</span><strong>₹600+ / micro-claim</strong></div>
+            </div>
           </div>
 
           <div id="underwriteDetails" class="engine-grid">
@@ -656,6 +693,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=7"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>
