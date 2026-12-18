@@ -6,7 +6,7 @@ const state = {
   shopHint: '',
   claimImageDataUrl: '',
   claimScenarioHint: '',
-  language: 'hi',
+  language: 'en',
   policyActiveMap: {},
   geminiKey: sessionStorage.getItem('ptm_gemini_key') || '',
   lastSpeechText: '',
@@ -874,30 +874,36 @@ function bindEvents() {
     const m = state.activeMerchant;
     const prem = m.baselineScan.weeklyPremium;
     const sum = formatInr(m.baselineScan.recommendedSumInsured);
-    const hindiAlert = `नमस्ते ${m.owner} जी! आज ${m.city} में तेज बारिश व बिजली फॉल्ट का अलर्ट है। आपकी ${m.name} के ${sum} स्टॉक की सुरक्षा सिर्फ ₹${prem}/सप्ताह में शुरू करें?`;
+    const simpleEnglishVoice = `Rain alert in ${m.city}. Protect your ${m.name} stock and fridge worth ${sum} for just ${prem} rupees a week. Tap Protect My Shop on your screen.`;
+    const displayLine = `Heavy rain alert in ${m.city} — protect your ${sum} shop stock & fridge for ₹${prem}/week.`;
+    const hinglishHint = `Aaj ${m.city} mein baarish ka alert hai — apni dukaan sirf ₹${prem}/hafta mein protect karein.`;
 
     els.soundboxLiveBanner.classList.remove('hidden');
-    els.soundboxLiveBanner.innerHTML = `<strong>🔊 Paytm AI Soundbox Proactive Nudge:</strong> "${escapeHtml(hindiAlert)}"`;
-    els.stormNudgeCopy.textContent = `IMD heavy rain alert near ${m.city}. Protect ${sum} stock & chiller right now.`;
+    els.soundboxLiveBanner.innerHTML =
+      `<strong>🔊 Paytm AI Soundbox Voice Alert:</strong> "${escapeHtml(displayLine)}"` +
+      `<div style="font-size:11px;color:#bae6fd;margin-top:3px;">Hinglish: "${escapeHtml(hinglishHint)}"</div>`;
+    els.stormNudgeCopy.textContent = `Heavy rain expected in ${m.city}. Cover your ${sum} stock & fridge for ₹${prem}/week.`;
     els.stormNudgeBanner.classList.remove('hidden');
     switchTab('scan');
-    showDynamicIsland(`IMD Storm Alert • ₹${prem}/wk`, 'amber', 4200);
+    showDynamicIsland(`Rain Alert • Protect ₹${prem}/wk`, 'amber', 4500);
 
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(hindiAlert);
-      utter.lang = 'hi-IN';
-      utter.rate = 0.98;
+      const utter = new SpeechSynthesisUtterance(simpleEnglishVoice);
+      utter.lang = 'en-IN';
+      utter.rate = 0.96;
       window.speechSynthesis.speak(utter);
     }
   });
 
   els.dismissStormBtn.addEventListener('click', () => {
     els.stormNudgeBanner.classList.add('hidden');
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   });
 
   els.stormQuickActivateBtn.addEventListener('click', () => {
     if (!state.activeMerchant) return;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     state.policyActiveMap[state.activeMerchant.id] = true;
     renderMerchantHeader(state.activeMerchant);
     els.stormNudgeBanner.classList.add('hidden');
