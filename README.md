@@ -48,5 +48,9 @@ npm test
 - `src/server.js` — Node.js HTTP server & API router
 - `src/engine/underwriting.js` — Gemini Multimodal Vision + deterministic fallback underwriting, vernacular truth card, and Soundbox claim triage engine
 - `src/data/merchants.js` — Curated Paytm Soundbox merchant profiles (including outage-corroborated and anti-fraud test cases)
-- `public/` — Dual-pane Paytm for Business mobile simulator + Judge Underwriting & DPDP Privacy Inspector
+- `public/` — 4-page interactive web experience (`/`, `/architecture`, `/compliance`, `/pilot`):
+  - **Live Prototype (`/`):** iPhone 17 Pro Titanium Paytm for Business simulator + live Judge AI & DPDP Inspector
+  - **Architecture & AI (`/architecture`):** Animated 4-stage AI pipeline + interactive Unit Economics calculator
+  - **Regulatory & DPDP (`/compliance`):** IRDAI PIBPL (`IRDA/DB 795/19`), Sec. 64VB flow, and live DPDP Privacy Firewall simulator
+  - **Pilot & Impact (`/pilot`):** TAM capture funnel + interactive 45-day Prove-or-Kill gate evaluator
 - `tests/underwriting.test.js` — Automated API & anti-fraud test suite

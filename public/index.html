@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Paytm KavachPulse AI — Live Prototype</title>
-  <link rel="stylesheet" href="/styles.css?v=6" />
+  <title>Paytm KavachPulse AI — Interactive Prototype</title>
+  <link rel="stylesheet" href="/styles.css?v=7" />
 </head>
 <body>
   <header class="topbar">
@@ -16,16 +16,31 @@
       </div>
     </div>
 
+    <nav class="main-nav" aria-label="Primary pages">
+      <a href="/" class="nav-pill active" data-page="prototype">
+        <span class="nav-num">01</span> Live Prototype
+      </a>
+      <a href="/architecture" class="nav-pill" data-page="architecture">
+        <span class="nav-num">02</span> Architecture &amp; AI
+      </a>
+      <a href="/compliance" class="nav-pill" data-page="compliance">
+        <span class="nav-num">03</span> Regulatory &amp; DPDP
+      </a>
+      <a href="/pilot" class="nav-pill" data-page="pilot">
+        <span class="nav-num">04</span> Pilot &amp; Impact
+      </a>
+    </nav>
+
     <div class="controls">
-      <label class="control-group">
-        <span>Merchant Scenario</span>
+      <label class="control-group" id="merchantControlGroup">
+        <span>Scenario</span>
         <select id="merchantSelect"></select>
       </label>
 
       <div id="modeBadge" class="mode-badge sim">Local AI Simulation</div>
 
       <button id="keyToggleBtn" class="btn-outline" type="button">
-        + Gemini Key (Optional)
+        + Gemini Key
       </button>
     </div>
   </header>
@@ -39,316 +54,608 @@
     </div>
   </section>
 
-  <main class="workspace">
-    <!-- LEFT: PAYTM FOR BUSINESS MOBILE SIMULATOR -->
-    <section class="phone-column">
-      <div class="column-label">
-        <span class="dot"></span>
-        <span>Paytm for Business — Merchant App Flow</span>
-      </div>
+  <!-- ==================== PAGE 1: LIVE PROTOTYPE ==================== -->
+  <div id="page-prototype" class="app-page active">
+    <main class="workspace">
+      <!-- LEFT: IPHONE 17 TITANIUM PAYTM APP SIMULATOR -->
+      <section class="phone-column">
+        <div class="column-label">
+          <span class="dot pulse"></span>
+          <span>Paytm for Business — Merchant App Flow</span>
+        </div>
 
-      <div class="iphone-shell">
-        <!-- iPhone 17 physical side buttons -->
-        <span class="hw-btn hw-action" aria-hidden="true"></span>
-        <span class="hw-btn hw-vol-up" aria-hidden="true"></span>
-        <span class="hw-btn hw-vol-down" aria-hidden="true"></span>
-        <span class="hw-btn hw-power" aria-hidden="true"></span>
-        <span class="hw-btn hw-camera" aria-hidden="true"></span>
+        <div class="iphone-shell">
+          <span class="hw-btn hw-action" aria-hidden="true"></span>
+          <span class="hw-btn hw-vol-up" aria-hidden="true"></span>
+          <span class="hw-btn hw-vol-down" aria-hidden="true"></span>
+          <span class="hw-btn hw-power" aria-hidden="true"></span>
+          <span class="hw-btn hw-camera" aria-hidden="true"></span>
 
-        <div class="phone-frame">
-          <div class="phone-header">
-            <!-- iPhone 17 Status Bar + Dynamic Island -->
-            <div class="ios-status-bar">
-              <span class="ios-time">9:41</span>
-              <div class="dynamic-island" aria-hidden="true">
-                <span class="di-sensor"></span>
-                <span class="di-camera"></span>
+          <div class="phone-frame">
+            <div class="phone-header">
+              <div class="ios-status-bar">
+                <span class="ios-time">9:41</span>
+                <div class="dynamic-island" aria-hidden="true">
+                  <span class="di-sensor"></span>
+                  <span class="di-camera"></span>
+                </div>
+                <div class="ios-status-icons" aria-hidden="true">
+                  <svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor">
+                    <rect x="0" y="7" width="2.5" height="3" rx="0.7"/>
+                    <rect x="4" y="5" width="2.5" height="5" rx="0.7"/>
+                    <rect x="8" y="2.5" width="2.5" height="7.5" rx="0.7"/>
+                    <rect x="12" y="0" width="2.5" height="10" rx="0.7"/>
+                  </svg>
+                  <span class="ios-5g">5G</span>
+                  <svg width="22" height="11" viewBox="0 0 22 11" fill="none">
+                    <rect x="0.7" y="0.8" width="18" height="9.4" rx="2.4" stroke="currentColor" stroke-opacity="0.65" stroke-width="1.2"/>
+                    <rect x="2.2" y="2.3" width="14.2" height="6.4" rx="1.2" fill="currentColor"/>
+                    <path d="M20.3 3.7V7.3C21 7.0 21.4 6.3 21.4 5.5C21.4 4.7 21 4.0 20.3 3.7Z" fill="currentColor" fill-opacity="0.65"/>
+                  </svg>
+                </div>
               </div>
-              <div class="ios-status-icons" aria-hidden="true">
-                <svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor">
-                  <rect x="0" y="7" width="2.5" height="3" rx="0.7"/>
-                  <rect x="4" y="5" width="2.5" height="5" rx="0.7"/>
-                  <rect x="8" y="2.5" width="2.5" height="7.5" rx="0.7"/>
-                  <rect x="12" y="0" width="2.5" height="10" rx="0.7"/>
-                </svg>
-                <span class="ios-5g">5G</span>
-                <svg width="22" height="11" viewBox="0 0 22 11" fill="none">
-                  <rect x="0.7" y="0.8" width="18" height="9.4" rx="2.4" stroke="currentColor" stroke-opacity="0.65" stroke-width="1.2"/>
-                  <rect x="2.2" y="2.3" width="14.2" height="6.4" rx="1.2" fill="currentColor"/>
-                  <path d="M20.3 3.7V7.3C21 7.0 21.4 6.3 21.4 5.5C21.4 4.7 21 4.0 20.3 3.7Z" fill="currentColor" fill-opacity="0.65"/>
-                </svg>
+
+              <div class="phone-header-top">
+                <div>
+                  <div id="phoneMerchantName" class="merchant-title">Sharma Kirana</div>
+                  <div id="phoneMerchantMeta" class="merchant-meta">
+                    <span class="live-pulse-dot"></span>
+                    <span id="phoneMerchantMetaText">Sector 14, Gurugram • Soundbox Online</span>
+                  </div>
+                </div>
+                <div id="shieldStatusPill" class="shield-pill inactive">Uninsured</div>
+              </div>
+
+              <div class="settlement-banner">
+                <div>
+                  <span class="label">Today's QR Collections</span>
+                  <strong id="todayCollection">₹5,120</strong>
+                  <span id="todayTxns" class="txns">38 txns</span>
+                </div>
+                <div class="banner-right">
+                  <span class="label">KavachPulse</span>
+                  <strong id="weeklyQuotePill">₹49 / wk</strong>
+                </div>
+              </div>
+
+              <nav class="phone-tabs">
+                <button class="phone-tab active" data-tab="scan" type="button">1. Shop Scan</button>
+                <button class="phone-tab" data-tab="truth" type="button">2. Truth Card</button>
+                <button class="phone-tab" data-tab="claim" type="button">3. Claim</button>
+              </nav>
+            </div>
+
+            <div class="phone-body">
+              <!-- TAB 1: SHOP SCAN -->
+              <div id="tab-scan" class="tab-panel active">
+                <div class="card-block">
+                  <div class="block-head">
+                    <strong>60-Sec AI Shop Underwriting</strong>
+                    <span class="tag-free">₹0 Field Survey</span>
+                  </div>
+                  <p class="helper">Snap or pick a shop photo. Vision AI sizes stock + hardware risk automatically.</p>
+
+                  <div class="image-preview-wrap">
+                    <img id="shopPreviewImg" src="/samples/kirana-shop.png" alt="Shop preview" />
+                    <div id="scanBeam" class="scan-beam hidden"></div>
+                    <span id="shopSampleTag" class="img-tag">Sample Shop Photo</span>
+                  </div>
+
+                  <div class="sample-row">
+                    <button class="chip-btn active-chip" data-sample-shop="/samples/kirana-shop.png" type="button">Kirana Photo</button>
+                    <button class="chip-btn" data-sample-shop="/samples/pharmacy-shop.png" type="button">Pharmacy Photo</button>
+                    <label class="chip-btn upload-label">
+                      Upload Photo
+                      <input id="shopFileInput" type="file" accept="image/*" hidden />
+                    </label>
+                  </div>
+
+                  <button id="runScanBtn" class="btn-paytm" type="button">
+                    Scan Shop &amp; Generate Quote
+                  </button>
+                  <div id="scanErrorBox" class="error-banner hidden"></div>
+                </div>
+
+                <div id="quoteResultCard" class="card-block quote-card hidden">
+                  <div class="quote-top">
+                    <div>
+                      <span class="label">Tailored Cover</span>
+                      <div class="quote-price"><strong id="quoteSumInsured">₹1,50,000</strong> cover</div>
+                    </div>
+                    <div class="quote-right">
+                      <span class="label">Pre-paid Weekly</span>
+                      <div class="quote-weekly"><strong id="quotePremium">₹49</strong>/week</div>
+                      <span id="quoteDaily" class="sub-tiny">~₹7/day holdback</span>
+                    </div>
+                  </div>
+                  <div id="quoteAssetsChips" class="asset-chips"></div>
+                  <button id="activatePolicyBtn" class="btn-activate" type="button">
+                    1-Tap Activate via Weekly Settlement
+                  </button>
+                  <div id="activationReceipt" class="activation-receipt hidden">
+                    ✓ Auto-deducts Sunday • Policy #PTM-KP-2026
+                  </div>
+                  <p class="micro-consent">Explicit DPDP Act consent • Underwritten by PIBPL partner insurer (Sec. 64VB compliant)</p>
+                </div>
+              </div>
+
+              <!-- TAB 2: VERNACULAR TRUTH CARD -->
+              <div id="tab-truth" class="tab-panel">
+                <div class="card-block">
+                  <div class="truth-top">
+                    <strong>No-Jargon Truth Card</strong>
+                    <div class="lang-switch">
+                      <button class="lang-btn active" data-lang="hi" type="button">हिंदी</button>
+                      <button class="lang-btn" data-lang="en" type="button">English</button>
+                    </div>
+                  </div>
+
+                  <button id="speakBtn" class="btn-soundbox" type="button">
+                    <span class="sound-waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <span id="speakBtnLabel">🔊 Listen on AI Soundbox</span>
+                  </button>
+
+                  <div class="truth-section covered">
+                    <div class="truth-title">✓ What IS Covered</div>
+                    <ul id="coveredList"></ul>
+                  </div>
+
+                  <div class="truth-section excluded">
+                    <div class="truth-title">✕ What Is NOT Covered</div>
+                    <ul id="notCoveredList"></ul>
+                  </div>
+                </div>
+
+                <div class="card-block">
+                  <strong>Ask Honest Policy Question</strong>
+                  <div class="quick-qs">
+                    <button class="q-chip" data-q="Cash stolen from drawer?" type="button">Cash stolen?</button>
+                    <button class="q-chip" data-q="Freezer power surge?" type="button">Freezer surge?</button>
+                    <button class="q-chip" data-q="How fast is claim payout?" type="button">Payout speed?</button>
+                  </div>
+                  <div class="ask-row">
+                    <input id="questionInput" type="text" placeholder="Ask in Hindi or English..." />
+                    <button id="askBtn" class="btn-primary-sm" type="button">Ask</button>
+                  </div>
+                  <div id="qaAnswerBox" class="qa-answer hidden"></div>
+                </div>
+              </div>
+
+              <!-- TAB 3: INSTANT CLAIM TRIAGE -->
+              <div id="tab-claim" class="tab-panel">
+                <div class="card-block">
+                  <div class="block-head">
+                    <strong>10-Sec Multimodal Claim</strong>
+                    <span class="tag-cap">Auto-Cap ≤ ₹5,000</span>
+                  </div>
+
+                  <div class="image-preview-wrap sm">
+                    <img id="claimPreviewImg" src="/samples/kirana-water-damage.png" alt="Damage evidence" />
+                    <span class="img-tag red">Claim Evidence</span>
+                  </div>
+
+                  <div class="sample-row">
+                    <button class="chip-btn" data-sample-claim="/samples/kirana-water-damage.png" data-desc="Monsoon waterlogging soaked lower kirana grocery racks yesterday afternoon." type="button">Water Damage</button>
+                    <button class="chip-btn" data-sample-claim="/samples/freezer-shortcircuit.png" data-desc="Voltage spike burnt freezer compressor and spoiled cold stock." type="button">Freezer Surge</button>
+                    <label class="chip-btn upload-label">
+                      Upload Evidence
+                      <input id="claimFileInput" type="file" accept="image/*" hidden />
+                    </label>
+                  </div>
+
+                  <div class="form-field">
+                    <label>Claim Amount (INR)</label>
+                    <div class="amount-row">
+                      <input id="claimAmountInput" type="number" value="3800" min="100" max="150000" />
+                      <button class="chip-btn" data-amt="3800" type="button">₹3,800 (Auto)</button>
+                      <button class="chip-btn" data-amt="8500" type="button">₹8,500 (>Cap)</button>
+                    </div>
+                  </div>
+
+                  <div class="form-field">
+                    <label>What happened? (Voice/Text)</label>
+                    <textarea id="claimDescInput" rows="2">Monsoon waterlogging soaked lower kirana grocery racks yesterday afternoon.</textarea>
+                  </div>
+
+                  <button id="submitClaimBtn" class="btn-paytm" type="button">
+                    Submit &amp; Run AI Triage
+                  </button>
+                </div>
+
+                <div id="claimResultCard" class="card-block claim-result hidden">
+                  <div id="claimDecisionBadge" class="decision-badge">Auto-Approved</div>
+                  <div class="claim-amounts">
+                    <div>
+                      <span class="label">Claim ID</span>
+                      <strong id="claimIdText">—</strong>
+                    </div>
+                    <div>
+                      <span class="label">Payout</span>
+                      <strong id="claimPayoutText">—</strong>
+                    </div>
+                  </div>
+                  <div id="claimTurnaroundText" class="turnaround"></div>
+                </div>
               </div>
             </div>
 
-            <div class="phone-header-top">
+            <div class="ios-home-bar" aria-hidden="true">
+              <span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: JUDGE & AI UNDERWRITING ENGINE INSPECTOR -->
+      <section class="inspector-column">
+        <div class="column-label">
+          <span class="dot cyan pulse"></span>
+          <span>Judge View — Core AI, Soundbox Truth Signal &amp; Regulatory Engine</span>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
             <div>
-              <div id="phoneMerchantName" class="merchant-title">Sharma Kirana</div>
-              <div id="phoneMerchantMeta" class="merchant-meta">Sector 14, Gurugram • Soundbox Online</div>
+              <h2>1. Paytm Soundbox Cashflow &amp; Weather Signal</h2>
+              <p id="weatherSummary" class="panel-sub">Loading IMD hyperlocal feed...</p>
             </div>
-            <div id="shieldStatusPill" class="shield-pill inactive">Uninsured</div>
+            <span id="weatherBadge" class="sev-pill">Moderate Alert</span>
           </div>
+          <div id="settlementChart" class="chart-bars"></div>
+          <div id="anomalyCaption" class="anomaly-caption"></div>
+        </div>
 
-          <div class="settlement-banner">
+        <div class="panel-card">
+          <div class="panel-head">
             <div>
-              <span class="label">Today's QR Collections</span>
-              <strong id="todayCollection">₹5,120</strong>
-              <span id="todayTxns" class="txns">38 txns</span>
+              <h2>2. Live AI Engine Reasoning <span class="why-ai">(Remove AI → Economics Break)</span></h2>
+              <p id="engineStatusSub" class="panel-sub">Tap "Scan Shop &amp; Generate Quote" on the phone to run Vision AI underwriting.</p>
             </div>
-            <div class="banner-right">
-              <span class="label">KavachPulse</span>
-              <strong id="weeklyQuotePill">₹49 / wk</strong>
+            <span id="latencyBadge" class="latency-pill">Ready</span>
+          </div>
+
+          <div id="underwriteDetails" class="engine-grid">
+            <div class="stat-tile">
+              <span class="label">Surveyor Cost Saved</span>
+              <strong id="statSaved">₹1,800 / shop</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="label">Detected Exposure</span>
+              <strong id="statExposure">—</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="label">Risk Score (0–100)</span>
+              <strong id="statRisk">—</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="label">Sec. 64VB Pre-Paid Rail</span>
+              <strong id="stat64vb">Weekly Tranche</strong>
             </div>
           </div>
 
-          <nav class="phone-tabs">
-            <button class="phone-tab active" data-tab="scan" type="button">1. Shop Scan</button>
-            <button class="phone-tab" data-tab="truth" type="button">2. Truth Card</button>
-            <button class="phone-tab" data-tab="claim" type="button">3. Claim</button>
-          </nav>
+          <div id="assetTableWrap" class="asset-list hidden"></div>
+          <div id="claimAuditWrap" class="audit-list hidden"></div>
         </div>
 
-        <div class="phone-body">
-          <!-- TAB 1: SHOP SCAN -->
-          <div id="tab-scan" class="tab-panel active">
-            <div class="card-block">
-              <div class="block-head">
-                <strong>60-Sec AI Shop Underwriting</strong>
-                <span class="tag-free">₹0 Field Survey</span>
-              </div>
-              <p class="helper">Snap or pick a shop photo. Vision AI sizes stock + hardware risk automatically.</p>
-
-              <div class="image-preview-wrap">
-                <img id="shopPreviewImg" src="/samples/kirana-shop.png" alt="Shop preview" />
-                <div id="scanBeam" class="scan-beam hidden"></div>
-                <span id="shopSampleTag" class="img-tag">Sample Shop Photo</span>
-              </div>
-
-              <div class="sample-row">
-                <button class="chip-btn active-chip" data-sample-shop="/samples/kirana-shop.png" type="button">Kirana Photo</button>
-                <button class="chip-btn" data-sample-shop="/samples/pharmacy-shop.png" type="button">Pharmacy Photo</button>
-                <label class="chip-btn upload-label">
-                  Upload Photo
-                  <input id="shopFileInput" type="file" accept="image/*" hidden />
-                </label>
-              </div>
-
-              <button id="runScanBtn" class="btn-paytm" type="button">
-                Scan Shop &amp; Generate Quote
-              </button>
-              <div id="scanErrorBox" class="error-banner hidden"></div>
-            </div>
-
-            <div id="quoteResultCard" class="card-block quote-card hidden">
-              <div class="quote-top">
-                <div>
-                  <span class="label">Tailored Cover</span>
-                  <div class="quote-price"><strong id="quoteSumInsured">₹1,50,000</strong> cover</div>
-                </div>
-                <div class="quote-right">
-                  <span class="label">Pre-paid Weekly</span>
-                  <div class="quote-weekly"><strong id="quotePremium">₹49</strong>/week</div>
-                  <span id="quoteDaily" class="sub-tiny">~₹7/day holdback</span>
-                </div>
-              </div>
-              <div id="quoteAssetsChips" class="asset-chips"></div>
-              <button id="activatePolicyBtn" class="btn-activate" type="button">
-                1-Tap Activate via Weekly Settlement
-              </button>
-              <div id="activationReceipt" class="activation-receipt hidden">
-                ✓ Auto-deducts Sunday • Policy #PTM-KP-2026
-              </div>
-              <p class="micro-consent">Explicit DPDP Act consent • Underwritten by PIBPL partner insurer (Sec. 64VB compliant)</p>
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>3. IRDAI (PIBPL) &amp; DPDP Act 2023 Data Boundary</h2>
+              <p class="panel-sub">Broker: Paytm Insurance Broking Pvt. Ltd. (IRDA/DB 795/19) — Zero underwriting risk on Paytm</p>
             </div>
           </div>
-
-          <!-- TAB 2: VERNACULAR TRUTH CARD -->
-          <div id="tab-truth" class="tab-panel">
-            <div class="card-block">
-              <div class="truth-top">
-                <strong>No-Jargon Truth Card</strong>
-                <div class="lang-switch">
-                  <button class="lang-btn active" data-lang="hi" type="button">हिंदी</button>
-                  <button class="lang-btn" data-lang="en" type="button">English</button>
-                </div>
-              </div>
-
-              <button id="speakBtn" class="btn-soundbox" type="button">
-                🔊 Listen on AI Soundbox
-              </button>
-
-              <div class="truth-section covered">
-                <div class="truth-title">✓ What IS Covered</div>
-                <ul id="coveredList"></ul>
-              </div>
-
-              <div class="truth-section excluded">
-                <div class="truth-title">✕ What Is NOT Covered</div>
-                <ul id="notCoveredList"></ul>
-              </div>
+          <div class="dpdp-split">
+            <div class="dpdp-box safe">
+              <h3>Kept Strictly Inside Paytm</h3>
+              <ul id="dpdpInsideList">
+                <li>Raw customer UPI VPA &amp; payer phone numbers</li>
+                <li>Individual item-level billing &amp; daily ledger</li>
+                <li>Original shop photos (auto-purged after 30d window)</li>
+              </ul>
             </div>
-
-            <div class="card-block">
-              <strong>Ask Honest Policy Question</strong>
-              <div class="quick-qs">
-                <button class="q-chip" data-q="Cash stolen from drawer?" type="button">Cash stolen?</button>
-                <button class="q-chip" data-q="Freezer power surge?" type="button">Freezer surge?</button>
-                <button class="q-chip" data-q="How fast is claim payout?" type="button">Payout speed?</button>
+            <div class="dpdp-box shared">
+              <div class="dpdp-shared-head">
+                <h3>Shared With Insurer (Post-Consent)</h3>
+                <span class="consent-pill">DPDP Sec. 6 Opt-In</span>
               </div>
-              <div class="ask-row">
-                <input id="questionInput" type="text" placeholder="Ask in Hindi or English..." />
-                <button id="askBtn" class="btn-primary-sm" type="button">Ask</button>
-              </div>
-              <div id="qaAnswerBox" class="qa-answer hidden"></div>
-            </div>
-          </div>
-
-          <!-- TAB 3: INSTANT CLAIM TRIAGE -->
-          <div id="tab-claim" class="tab-panel">
-            <div class="card-block">
-              <div class="block-head">
-                <strong>10-Sec Multimodal Claim</strong>
-                <span class="tag-cap">Auto-Cap ≤ ₹5,000</span>
-              </div>
-
-              <div class="image-preview-wrap sm">
-                <img id="claimPreviewImg" src="/samples/kirana-water-damage.png" alt="Damage evidence" />
-                <span class="img-tag red">Claim Evidence</span>
-              </div>
-
-              <div class="sample-row">
-                <button class="chip-btn" data-sample-claim="/samples/kirana-water-damage.png" data-desc="Monsoon waterlogging soaked lower kirana grocery racks yesterday afternoon." type="button">Water Damage</button>
-                <button class="chip-btn" data-sample-claim="/samples/freezer-shortcircuit.png" data-desc="Voltage spike burnt freezer compressor and spoiled cold stock." type="button">Freezer Surge</button>
-                <label class="chip-btn upload-label">
-                  Upload Evidence
-                  <input id="claimFileInput" type="file" accept="image/*" hidden />
-                </label>
-              </div>
-
-              <div class="form-field">
-                <label>Claim Amount (INR)</label>
-                <div class="amount-row">
-                  <input id="claimAmountInput" type="number" value="3800" min="100" max="150000" />
-                  <button class="chip-btn" data-amt="3800" type="button">₹3,800 (Auto)</button>
-                  <button class="chip-btn" data-amt="8500" type="button">₹8,500 (>Cap)</button>
-                </div>
-              </div>
-
-              <div class="form-field">
-                <label>What happened? (Voice/Text)</label>
-                <textarea id="claimDescInput" rows="2">Monsoon waterlogging soaked lower kirana grocery racks yesterday afternoon.</textarea>
-              </div>
-
-              <button id="submitClaimBtn" class="btn-paytm" type="button">
-                Submit &amp; Run AI Triage
-              </button>
-            </div>
-
-            <div id="claimResultCard" class="card-block claim-result hidden">
-              <div id="claimDecisionBadge" class="decision-badge">Auto-Approved</div>
-              <div class="claim-amounts">
-                <div>
-                  <span class="label">Claim ID</span>
-                  <strong id="claimIdText">—</strong>
-                </div>
-                <div>
-                  <span class="label">Payout</span>
-                  <strong id="claimPayoutText">—</strong>
-                </div>
-              </div>
-              <div id="claimTurnaroundText" class="turnaround"></div>
+              <div id="dpdpSharedRows" class="dpdp-kv-list"></div>
             </div>
           </div>
         </div>
+      </section>
+    </main>
+  </div>
 
-        <div class="ios-home-bar" aria-hidden="true">
-          <span></span>
+  <!-- ==================== PAGE 2: ARCHITECTURE & AI ECONOMICS ==================== -->
+  <div id="page-architecture" class="app-page">
+    <div class="page-shell">
+      <div class="hero-strip">
+        <div>
+          <span class="hero-tag">Core AI Thesis</span>
+          <h2>Remove AI, and ₹49/Week Merchant Insurance Collapses Economically</h2>
+          <p>Traditional insurers spend ₹1,500+ on field surveys and ₹600+ on manual claim adjusters. KavachPulse AI replaces fixed operational overhead with multimodal inference and Paytm Soundbox telemetry.</p>
         </div>
-      </div>
-      </div>
-    </section>
-
-    <!-- RIGHT: JUDGE & AI UNDERWRITING ENGINE INSPECTOR -->
-    <section class="inspector-column">
-      <div class="column-label">
-        <span class="dot cyan"></span>
-        <span>Judge View — Core AI, Soundbox Truth Signal &amp; Regulatory Engine</span>
+        <button class="btn-cta" data-goto="prototype" type="button">Try Live Prototype →</button>
       </div>
 
-      <!-- PANEL 1: SOUNDBOX SETTLEMENT & WEATHER FEED -->
-      <div class="panel-card">
+      <section class="panel-card">
         <div class="panel-head">
           <div>
-            <h2>1. Paytm Soundbox Cashflow &amp; Weather Signal</h2>
-            <p id="weatherSummary" class="panel-sub">Loading IMD hyperlocal feed...</p>
+            <h2>Interactive End-to-End AI Pipeline</h2>
+            <p class="panel-sub">Click any stage below to inspect live inputs, latency, and why traditional non-AI workflows fail.</p>
           </div>
-          <span id="weatherBadge" class="sev-pill">Moderate Alert</span>
+          <span class="latency-pill">Click Stage to Inspect</span>
         </div>
-        <div id="settlementChart" class="chart-bars"></div>
-        <div id="anomalyCaption" class="anomaly-caption"></div>
-      </div>
 
-      <!-- PANEL 2: LIVE AI ENGINE REASONING -->
-      <div class="panel-card">
+        <div class="pipeline-diagram">
+          <button class="pipe-node active" data-pipe="ingest" type="button">
+            <span class="pipe-step">Stage 01</span>
+            <strong>Shop Scan + Soundbox</strong>
+            <small>3 photos + 30d QR stability</small>
+          </button>
+          <div class="pipe-flow" aria-hidden="true"><span class="flow-dot"></span></div>
+          <button class="pipe-node" data-pipe="vision" type="button">
+            <span class="pipe-step">Stage 02</span>
+            <strong>Vision AI Underwriter</strong>
+            <small>Stock + chiller + MCC pricing</small>
+          </button>
+          <div class="pipe-flow" aria-hidden="true"><span class="flow-dot d2"></span></div>
+          <button class="pipe-node" data-pipe="voice" type="button">
+            <span class="pipe-step">Stage 03</span>
+            <strong>Vernacular Truth Card</strong>
+            <small>Hindi/English Soundbox audio</small>
+          </button>
+          <div class="pipe-flow" aria-hidden="true"><span class="flow-dot d3"></span></div>
+          <button class="pipe-node" data-pipe="claims" type="button">
+            <span class="pipe-step">Stage 04</span>
+            <strong>Anomaly Claim Triage</strong>
+            <small>Photo + QR drop cross-check</small>
+          </button>
+        </div>
+
+        <div id="pipeDetailCard" class="pipe-detail-box"></div>
+      </section>
+
+      <section class="panel-card">
         <div class="panel-head">
           <div>
-            <h2>2. Live AI Engine Reasoning <span class="why-ai">(Remove AI → Economics Break)</span></h2>
-            <p id="engineStatusSub" class="panel-sub">Click "Scan Shop" or "Submit AI Triage" on the phone to watch live reasoning.</p>
+            <h2>Unit Economics Simulator: Traditional Insurer vs. KavachPulse AI</h2>
+            <p class="panel-sub">Adjust weekly sachet price and active merchant cohort to see why AI unlocks profitability.</p>
           </div>
-          <span id="latencyBadge" class="latency-pill">Ready</span>
+          <span id="econSavingsPill" class="sev-pill">99% Ops Cost Saved</span>
         </div>
 
-        <div id="underwriteDetails" class="engine-grid">
-          <div class="stat-tile">
-            <span class="label">Surveyor Cost Saved</span>
-            <strong id="statSaved">₹1,800 / shop</strong>
-          </div>
-          <div class="stat-tile">
-            <span class="label">Detected Exposure</span>
-            <strong id="statExposure">—</strong>
-          </div>
-          <div class="stat-tile">
-            <span class="label">Risk Score (0–100)</span>
-            <strong id="statRisk">—</strong>
-          </div>
-          <div class="stat-tile">
-            <span class="label">Sec. 64VB Pre-Paid Rail</span>
-            <strong id="stat64vb">Weekly Tranche</strong>
-          </div>
-        </div>
-
-        <div id="assetTableWrap" class="asset-list"></div>
-        <div id="claimAuditWrap" class="audit-list hidden"></div>
-      </div>
-
-      <!-- PANEL 3: REGULATORY & DPDP PRIVACY SPLIT -->
-      <div class="panel-card">
-        <div class="panel-head">
-          <div>
-            <h2>3. IRDAI (PIBPL) &amp; DPDP Act 2023 Data Boundary</h2>
-            <p class="panel-sub">Broker: Paytm Insurance Broking Pvt. Ltd. (IRDA/DB 795/19) — Zero underwriting risk on Paytm</p>
-          </div>
-        </div>
-        <div class="dpdp-split">
-          <div class="dpdp-box safe">
-            <h3>Kept Strictly Inside Paytm</h3>
-            <ul id="dpdpInsideList">
-              <li>Raw customer UPI VPA &amp; payer phone numbers</li>
-              <li>Individual item-level billing &amp; daily ledger</li>
-              <li>Original shop photos (auto-purged after 30d window)</li>
-            </ul>
-          </div>
-          <div class="dpdp-box shared">
-            <div class="dpdp-shared-head">
-              <h3>Shared With Insurer (Post-Consent)</h3>
-              <span class="consent-pill">DPDP Sec. 6 Opt-In</span>
+        <div class="econ-grid">
+          <div class="econ-controls">
+            <div class="slider-row">
+              <div class="slider-top">
+                <label for="econPremSlider">Weekly Sachet Premium</label>
+                <strong id="econPremVal">₹49 / week</strong>
+              </div>
+              <input id="econPremSlider" type="range" min="39" max="99" step="10" value="49" />
             </div>
-            <div id="dpdpSharedRows" class="dpdp-kv-list"></div>
+
+            <div class="slider-row">
+              <div class="slider-top">
+                <label for="econShopsSlider">Active Protected Shops</label>
+                <strong id="econShopsVal">10,000 shops</strong>
+              </div>
+              <input id="econShopsSlider" type="range" min="1000" max="50000" step="1000" value="10000" />
+            </div>
+
+            <div class="econ-kpis">
+              <div class="stat-tile">
+                <span class="label">Annualized GWP</span>
+                <strong id="econGwpVal">₹2.55 Cr</strong>
+              </div>
+              <div class="stat-tile">
+                <span class="label">PIBPL Take-Rate (18%)</span>
+                <strong id="econRevVal">₹45.9 L</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="econ-bars-panel">
+            <div class="econ-compare-row">
+              <div class="econ-row-head">
+                <span>Traditional Manual Survey + Paper Adjuster (Cost per Policy)</span>
+                <strong id="tradCostLbl" class="red-text">₹2,100 loss-heavy</strong>
+              </div>
+              <div class="progress-track">
+                <div id="tradCostBar" class="progress-fill danger" style="width: 92%"></div>
+              </div>
+            </div>
+
+            <div class="econ-compare-row">
+              <div class="econ-row-head">
+                <span>KavachPulse AI (Vision Underwriting + Triage Compute / Policy)</span>
+                <strong id="aiCostLbl" class="green-text">₹18 / yr (~0.7% of premium)</strong>
+              </div>
+              <div class="progress-track">
+                <div id="aiCostBar" class="progress-fill success" style="width: 8%"></div>
+              </div>
+            </div>
+
+            <div id="econVerdictBox" class="anomaly-caption" style="margin-top: 12px;"></div>
           </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </div>
+  </div>
 
-  <script src="/app.js?v=6"></script>
+  <!-- ==================== PAGE 3: REGULATORY & DPDP ==================== -->
+  <div id="page-compliance" class="app-page">
+    <div class="page-shell">
+      <div class="hero-strip">
+        <div>
+          <span class="hero-tag">Regulatory Realism</span>
+          <h2>Built for IRDAI, Section 64VB &amp; DPDP Act 2023 From Day One</h2>
+          <p>Zero balance-sheet underwriting risk on Paytm. Distributed via Paytm Insurance Broking Pvt. Ltd. (PIBPL) with pre-paid weekly tranches and strict merchant data minimization.</p>
+        </div>
+        <button class="btn-cta" data-goto="pilot" type="button">View 45-Day Pilot →</button>
+      </div>
+
+      <div class="reg-cards">
+        <article class="panel-card">
+          <span class="reg-badge">IRDAI Direct Broker</span>
+          <h3>Paytm Insurance Broking (PIBPL)</h3>
+          <p>Holds active IRDAI Direct Broker licence (<strong>IRDA/DB 795/19</strong>, renewed through Feb 2029). Paytm acts strictly as AI distribution &amp; claim triage facilitator—partner insurers carry underwriting risk.</p>
+        </article>
+
+        <article class="panel-card">
+          <span class="reg-badge">Insurance Act Sec. 64VB</span>
+          <h3>Pre-Paid Weekly Micro-Tranches</h3>
+          <p>Risk cannot attach before premium receipt. Every ₹49 deduction via <strong>UPI Autopay or Sunday settlement holdback</strong> funds the next 7 days forward—eliminating credit-premium compliance breaks.</p>
+        </article>
+
+        <article class="panel-card">
+          <span class="reg-badge">DPDP Act 2023 Sec. 6</span>
+          <h3>Vernacular Consent &amp; Vault Split</h3>
+          <p>Merchants grant explicit Hindi/English opt-in before shop photo scanning. Raw customer UPI VPAs and line-item ledgers never leave Paytm; insurers receive only risk bands &amp; tokenized KYC.</p>
+        </article>
+      </div>
+
+      <section class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>Interactive DPDP Act Privacy Firewall Simulator</h2>
+            <p class="panel-sub">Click "Simulate Insurer Request" to watch sensitive customer PII stay blocked inside Paytm while minimal underwriting signals pass.</p>
+          </div>
+          <button id="simulateDpdpBtn" class="btn-primary-sm" type="button">Simulate Insurer Request</button>
+        </div>
+
+        <div class="dpdp-firewall">
+          <div class="fw-col">
+            <h4>Paytm Secure Merchant Vault</h4>
+            <div class="fw-item blocked" data-fw="vpa"><span>Customer UPI VPAs &amp; Phones</span><em>BLOCKED</em></div>
+            <div class="fw-item blocked" data-fw="ledger"><span>Daily Item-Level Sales Ledger</span><em>BLOCKED</em></div>
+            <div class="fw-item blocked" data-fw="rawimg"><span>Raw Shop Photos (Auto-Purged 30d)</span><em>VAULT ONLY</em></div>
+          </div>
+
+          <div class="fw-gate">
+            <div id="fwGateBadge" class="fw-gate-core">DPDP Filter Ready</div>
+          </div>
+
+          <div class="fw-col">
+            <h4>Partner Insurer Payload (via PIBPL)</h4>
+            <div class="fw-item passed" data-fw="token"><span>Tokenized KYC (PTM-KYC-9482A)</span><em>PASSED</em></div>
+            <div class="fw-item passed" data-fw="risk"><span>MCC 5411 • Risk Band: Low–Moderate</span><em>PASSED</em></div>
+            <div class="fw-item passed" data-fw="quote"><span>Sum Insured ₹1,50,000 • ₹49/wk</span><em>PASSED</em></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 4: PILOT & MARKET IMPACT ==================== -->
+  <div id="page-pilot" class="app-page">
+    <div class="page-shell">
+      <div class="hero-strip">
+        <div>
+          <span class="hero-tag">Smallest Test &amp; Scale</span>
+          <h2>45-Day Gurugram + Tier-2 Pilot With Clear Prove-or-Kill Guardrails</h2>
+          <p>Validate 1-tap weekly micro-insurance on 2,000 active Soundbox kiranas &amp; pharmacies before scaling across Paytm's 15.1M payment-device merchant network.</p>
+        </div>
+        <button class="btn-cta" data-goto="prototype" type="button">Back to Phone Demo →</button>
+      </div>
+
+      <div class="pilot-layout">
+        <section class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>TAM → 24-Month Capture Funnel</h2>
+              <p class="panel-sub">Grounded in Paytm Q4 FY26 merchant device disclosures (15.1M devices out of ~100M Indian merchants).</p>
+            </div>
+          </div>
+          <div class="funnel-list">
+            <div class="funnel-item">
+              <div class="funnel-top"><span>India Merchant Base</span><strong>~100M</strong></div>
+              <div class="progress-track"><div class="progress-fill" style="width: 100%"></div></div>
+            </div>
+            <div class="funnel-item">
+              <div class="funnel-top"><span>Paytm Active Soundbox / POS Devices (Q4 FY26)</span><strong>15.1M</strong></div>
+              <div class="progress-track"><div class="progress-fill cyan" style="width: 68%"></div></div>
+            </div>
+            <div class="funnel-item">
+              <div class="funnel-top"><span>Target Retail / Food / Pharma Segment</span><strong>~10.0M (~₹2,548 Cr GWP TAM)</strong></div>
+              <div class="progress-track"><div class="progress-fill cyan" style="width: 52%"></div></div>
+            </div>
+            <div class="funnel-item">
+              <div class="funnel-top"><span>Year-1 Capture (2% Target)</span><strong>300,000 Shops (~₹76 Cr GWP)</strong></div>
+              <div class="progress-track"><div class="progress-fill success" style="width: 28%"></div></div>
+            </div>
+            <div class="funnel-item">
+              <div class="funnel-top"><span>Year-2 Capture (6–8% Target)</span><strong>~1.2M Shops (~₹305 Cr GWP)</strong></div>
+              <div class="progress-track"><div class="progress-fill success" style="width: 40%"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>Interactive Prove-or-Kill Pilot Evaluator</h2>
+              <p class="panel-sub">Test 45-day cohort metrics against our kill rule (North-Star: Week-4 Paid Retention).</p>
+            </div>
+            <span id="pilotVerdictPill" class="sev-pill">PROVEN — SCALE</span>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <label for="pilotOptIn">1-Tap Merchant Opt-In Rate</label>
+              <strong id="pilotOptInVal">9%</strong>
+            </div>
+            <input id="pilotOptIn" type="range" min="1" max="20" step="1" value="9" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <label for="pilotRetention">Week-4 Paid Retention (Kill &lt; 45%)</label>
+              <strong id="pilotRetentionVal">74%</strong>
+            </div>
+            <input id="pilotRetention" type="range" min="20" max="95" step="1" value="74" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <label for="pilotLossRatio">Simulated Claim Loss Ratio (Kill &gt; 85%)</label>
+              <strong id="pilotLossRatioVal">52%</strong>
+            </div>
+            <input id="pilotLossRatio" type="range" min="25" max="110" step="1" value="52" />
+          </div>
+
+          <div id="pilotVerdictBox" class="pilot-verdict-box pass"></div>
+        </section>
+      </div>
+
+      <section class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>45-Day Execution Roadmap (2,000 Soundbox Merchants)</h2>
+            <p class="panel-sub">Lean pilot squad: 1 PM, 2 full-stack/AI engineers, 1 PIBPL compliance lead, 1 vernacular UX designer.</p>
+          </div>
+        </div>
+        <div class="roadmap-grid">
+          <div class="roadmap-step">
+            <span class="rm-days">Days 1–10</span>
+            <h4>Insurer &amp; Consent Setup</h4>
+            <p>Finalize ₹5,000 AI micro-claim auto-cap with 1 PIBPL general insurer, hook IMD Gurugram/NCR feed, and enable DPDP Hindi opt-in screens.</p>
+          </div>
+          <div class="roadmap-step">
+            <span class="rm-days">Days 11–30</span>
+            <h4>2,000-Shop Cohort Launch</h4>
+            <p>Roll out 1-tap ₹49/wk KavachPulse inside Paytm for Business &amp; AI Soundbox vs. standard annual banner control group.</p>
+          </div>
+          <div class="roadmap-step">
+            <span class="rm-days">Days 31–45</span>
+            <h4>Claims Audit &amp; Scale Gate</h4>
+            <p>Measure Week-4 paid retention (target ≥ 70%), opt-in (≥ 8%), and &lt; 4 hr claim triage before unlocking national Soundbox rollout.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/app.js?v=7"></script>
 </body>
 </html>

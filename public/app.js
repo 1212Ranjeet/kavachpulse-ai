@@ -1,6 +1,7 @@
 const state = {
   merchants: [],
   activeMerchant: null,
+  activePage: 'prototype',
   shopImageDataUrl: '',
   shopHint: '',
   claimImageDataUrl: '',
@@ -11,7 +12,53 @@ const state = {
   lastSpeechText: ''
 };
 
+const ROUTE_TO_PAGE = {
+  '/': 'prototype',
+  '/architecture': 'architecture',
+  '/compliance': 'compliance',
+  '/pilot': 'pilot'
+};
+
+const PAGE_TO_ROUTE = {
+  prototype: '/',
+  architecture: '/architecture',
+  compliance: '/compliance',
+  pilot: '/pilot'
+};
+
+const PIPELINE_DETAILS = {
+  ingest: {
+    title: 'Stage 01 — Shop Photos + Paytm Soundbox Signal',
+    summary: 'Captures 3 quick shop images via Paytm for Business and joins them with verified merchant KYC, MCC, and 30-day QR/Soundbox settlement stability.',
+    inputs: '3 shop photos, MCC, Pin code, 30d settlement band',
+    aiJob: 'Extracts visual context & checks merchant trading continuity without paper forms',
+    withoutAi: 'Requires manual KYC/shop verification forms and drop-heavy agent visits'
+  },
+  vision: {
+    title: 'Stage 02 — Zero-Surveyor Vision Underwriter (<60s)',
+    summary: 'Multimodal Vision AI identifies racks, chillers, deep freezers, and Paytm Soundbox hardware to estimate inventory exposure and price a ₹49/wk sachet.',
+    inputs: 'Shop image features + hyperlocal IMD flood/outage risk',
+    aiJob: 'Replaces ₹1,500+ physical surveyor inspection with automated asset & risk scoring',
+    withoutAi: 'Surveyor cost exceeds annual micro-premium—making ₹49/wk policies impossible'
+  },
+  voice: {
+    title: 'Stage 03 — Vernacular No-Jargon Truth Card & Voice Q&A',
+    summary: 'Translates dense insurer PDFs into 3 Hindi or English audio bullets anchored to the merchant’s actual scanned assets and answers tough exclusions honestly.',
+    inputs: 'Insurer policy rules + detected assets + Hindi/English query',
+    aiJob: 'Generates plain-language Covered/Excluded rules playable directly on AI Soundbox',
+    withoutAi: 'Shopkeepers ignore 30-page English contracts and distrust hidden claim rejections'
+  },
+  claims: {
+    title: 'Stage 04 — Multimodal Claim Triage + Soundbox Fraud Check',
+    summary: 'Validates damage photos against Paytm QR/Soundbox volume drops and IMD alerts to auto-approve claims ≤ ₹5,000 in hours while escalating anomalies.',
+    inputs: 'Damage photo + claim description + 7d QR settlement drop %',
+    aiJob: 'Verifies damage consistency & catches uncorroborated disaster claims automatically',
+    withoutAi: 'Manual claim adjustment costs ₹600+ per ticket and takes weeks for tiny payouts'
+  }
+};
+
 const els = {
+  merchantControlGroup: document.getElementById('merchantControlGroup'),
   merchantSelect: document.getElementById('merchantSelect'),
   modeBadge: document.getElementById('modeBadge'),
   keyToggleBtn: document.getElementById('keyToggleBtn'),
@@ -20,7 +67,7 @@ const els = {
   saveKeyBtn: document.getElementById('saveKeyBtn'),
   clearKeyBtn: document.getElementById('clearKeyBtn'),
   phoneMerchantName: document.getElementById('phoneMerchantName'),
-  phoneMerchantMeta: document.getElementById('phoneMerchantMeta'),
+  phoneMerchantMetaText: document.getElementById('phoneMerchantMetaText'),
   shieldStatusPill: document.getElementById('shieldStatusPill'),
   todayCollection: document.getElementById('todayCollection'),
   todayTxns: document.getElementById('todayTxns'),
@@ -39,6 +86,7 @@ const els = {
   activatePolicyBtn: document.getElementById('activatePolicyBtn'),
   activationReceipt: document.getElementById('activationReceipt'),
   speakBtn: document.getElementById('speakBtn'),
+  speakBtnLabel: document.getElementById('speakBtnLabel'),
   coveredList: document.getElementById('coveredList'),
   notCoveredList: document.getElementById('notCoveredList'),
   questionInput: document.getElementById('questionInput'),
@@ -66,7 +114,27 @@ const els = {
   assetTableWrap: document.getElementById('assetTableWrap'),
   claimAuditWrap: document.getElementById('claimAuditWrap'),
   dpdpInsideList: document.getElementById('dpdpInsideList'),
-  dpdpSharedRows: document.getElementById('dpdpSharedRows')
+  dpdpSharedRows: document.getElementById('dpdpSharedRows'),
+  pipeDetailCard: document.getElementById('pipeDetailCard'),
+  econPremSlider: document.getElementById('econPremSlider'),
+  econShopsSlider: document.getElementById('econShopsSlider'),
+  econPremVal: document.getElementById('econPremVal'),
+  econShopsVal: document.getElementById('econShopsVal'),
+  econGwpVal: document.getElementById('econGwpVal'),
+  econRevVal: document.getElementById('econRevVal'),
+  tradCostLbl: document.getElementById('tradCostLbl'),
+  aiCostLbl: document.getElementById('aiCostLbl'),
+  econVerdictBox: document.getElementById('econVerdictBox'),
+  simulateDpdpBtn: document.getElementById('simulateDpdpBtn'),
+  fwGateBadge: document.getElementById('fwGateBadge'),
+  pilotOptIn: document.getElementById('pilotOptIn'),
+  pilotRetention: document.getElementById('pilotRetention'),
+  pilotLossRatio: document.getElementById('pilotLossRatio'),
+  pilotOptInVal: document.getElementById('pilotOptInVal'),
+  pilotRetentionVal: document.getElementById('pilotRetentionVal'),
+  pilotLossRatioVal: document.getElementById('pilotLossRatioVal'),
+  pilotVerdictPill: document.getElementById('pilotVerdictPill'),
+  pilotVerdictBox: document.getElementById('pilotVerdictBox')
 };
 
 function formatInr(n) {
@@ -111,6 +179,29 @@ function formatDecisionLabel(decision) {
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function navigateToPage(pageName, pushHistory = true) {
+  const validPage = PAGE_TO_ROUTE[pageName] ? pageName : 'prototype';
+  state.activePage = validPage;
+
+  document.querySelectorAll('.app-page').forEach((pageEl) => {
+    pageEl.classList.toggle('active', pageEl.id === `page-${validPage}`);
+  });
+
+  document.querySelectorAll('.nav-pill').forEach((pill) => {
+    pill.classList.toggle('active', pill.dataset.page === validPage);
+  });
+
+  els.merchantControlGroup.classList.toggle('hidden', validPage !== 'prototype');
+
+  if (pushHistory) {
+    const targetPath = PAGE_TO_ROUTE[validPage];
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ page: validPage }, '', targetPath);
+    }
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function updateModeBadge(mode) {
@@ -210,7 +301,7 @@ function renderSettlementChart(merchant) {
 
 function renderMerchantHeader(merchant) {
   els.phoneMerchantName.textContent = merchant.name;
-  els.phoneMerchantMeta.textContent = `${merchant.city} • ${merchant.device}`;
+  els.phoneMerchantMetaText.textContent = `${merchant.city} • ${merchant.device}`;
   els.todayCollection.textContent = formatInr(merchant.todaySettlement);
   els.todayTxns.textContent = `${merchant.totalTxnsToday} txns`;
   els.weeklyQuotePill.textContent = `${formatInr(merchant.baselineScan.weeklyPremium)} / wk`;
@@ -383,7 +474,7 @@ function speakTruthCard() {
   }
   if (window.speechSynthesis.speaking) {
     window.speechSynthesis.cancel();
-    els.speakBtn.textContent = '🔊 Listen on AI Soundbox';
+    els.speakBtnLabel.textContent = '🔊 Listen on AI Soundbox';
     els.speakBtn.classList.remove('is-speaking');
     return;
   }
@@ -391,10 +482,10 @@ function speakTruthCard() {
   utter.lang = state.language === 'hi' ? 'hi-IN' : 'en-IN';
   utter.rate = 0.96;
   utter.onend = () => {
-    els.speakBtn.textContent = '🔊 Listen on AI Soundbox';
+    els.speakBtnLabel.textContent = '🔊 Listen on AI Soundbox';
     els.speakBtn.classList.remove('is-speaking');
   };
-  els.speakBtn.textContent = '⏹ Stop Soundbox Audio';
+  els.speakBtnLabel.textContent = '⏹ Stop Soundbox Audio';
   els.speakBtn.classList.add('is-speaking');
   window.speechSynthesis.speak(utter);
 }
@@ -452,7 +543,101 @@ async function runClaimFlow() {
   }
 }
 
+/* ==================== PAGE 2: ARCHITECTURE & ECONOMICS ==================== */
+function renderPipelineStage(stageKey) {
+  const info = PIPELINE_DETAILS[stageKey] || PIPELINE_DETAILS.ingest;
+  document.querySelectorAll('.pipe-node').forEach((node) => {
+    node.classList.toggle('active', node.dataset.pipe === stageKey);
+  });
+  els.pipeDetailCard.innerHTML = `
+    <h3>${escapeHtml(info.title)}</h3>
+    <p style="font-size:13px;color:var(--muted);">${escapeHtml(info.summary)}</p>
+    <div class="pipe-detail-grid">
+      <div class="pipe-detail-mini"><strong>Inputs</strong>${escapeHtml(info.inputs)}</div>
+      <div class="pipe-detail-mini"><strong>Core AI Job</strong>${escapeHtml(info.aiJob)}</div>
+      <div class="pipe-detail-mini"><strong>If AI Removed</strong>${escapeHtml(info.withoutAi)}</div>
+    </div>
+  `;
+}
+
+function updateEconomicsCalculator() {
+  const weekly = Number(els.econPremSlider.value) || 49;
+  const shops = Number(els.econShopsSlider.value) || 10000;
+  const annualPerShop = weekly * 52;
+  const gwpInr = annualPerShop * shops;
+  const gwpCrore = (gwpInr / 1e7).toFixed(2);
+  const brokingRevLakhs = ((gwpInr * 0.18) / 1e5).toFixed(1);
+  const aiOpsPct = ((18 / annualPerShop) * 100).toFixed(1);
+
+  els.econPremVal.textContent = `₹${weekly} / week`;
+  els.econShopsVal.textContent = `${shops.toLocaleString('en-IN')} shops`;
+  els.econGwpVal.textContent = `₹${gwpCrore} Cr`;
+  els.econRevVal.textContent = `₹${brokingRevLakhs} L`;
+  els.tradCostLbl.textContent = `₹2,100 ops vs ₹${annualPerShop.toLocaleString('en-IN')}/yr premium`;
+  els.aiCostLbl.textContent = `₹18 / yr (~${aiOpsPct}% of premium)`;
+  els.econVerdictBox.textContent = `At ₹${weekly}/week across ${shops.toLocaleString('en-IN')} Paytm merchants, traditional field inspection + manual claims wipes out ~${Math.round((2100 / annualPerShop) * 100)}% of Year-1 premium, whereas KavachPulse AI keeps underwriting + triage cost under ${aiOpsPct}%.`;
+}
+
+/* ==================== PAGE 3: DPDP FIREWALL SIMULATOR ==================== */
+async function simulateDpdpFirewall() {
+  els.simulateDpdpBtn.disabled = true;
+  els.fwGateBadge.classList.add('scanning');
+  els.fwGateBadge.textContent = 'Enforcing DPDP Sec. 6...';
+
+  const items = Array.from(document.querySelectorAll('.fw-item'));
+  for (const item of items) {
+    item.classList.add('flash');
+    await sleep(160);
+    item.classList.remove('flash');
+  }
+
+  els.fwGateBadge.classList.remove('scanning');
+  els.fwGateBadge.textContent = '3 PII Blocked • 3 Verified';
+  els.simulateDpdpBtn.disabled = false;
+}
+
+/* ==================== PAGE 4: PILOT GATE EVALUATOR ==================== */
+function updatePilotEvaluator() {
+  const optIn = Number(els.pilotOptIn.value);
+  const retention = Number(els.pilotRetention.value);
+  const lossRatio = Number(els.pilotLossRatio.value);
+
+  els.pilotOptInVal.textContent = `${optIn}%`;
+  els.pilotRetentionVal.textContent = `${retention}%`;
+  els.pilotLossRatioVal.textContent = `${lossRatio}%`;
+
+  if (optIn < 3 || retention < 45 || lossRatio > 85) {
+    els.pilotVerdictPill.textContent = 'KILL GATE TRIGGERED';
+    els.pilotVerdictBox.className = 'pilot-verdict-box kill';
+    els.pilotVerdictBox.textContent = `Stop & Pivot: Opt-in (${optIn}%), Week-4 retention (${retention}%), or Loss Ratio (${lossRatio}%) breached kill thresholds (<3% opt-in, <45% retention, or >85% loss ratio). Re-price sachet before scaling.`;
+  } else if (optIn >= 8 && retention >= 70 && lossRatio <= 65) {
+    els.pilotVerdictPill.textContent = 'PROVEN — SCALE TO 300K';
+    els.pilotVerdictBox.className = 'pilot-verdict-box pass';
+    els.pilotVerdictBox.textContent = `Green Light: ${optIn}% opt-in, ${retention}% Week-4 paid retention, and ${lossRatio}% loss ratio beat all pilot targets. Ready for national rollout across Paytm's Soundbox base.`;
+  } else {
+    els.pilotVerdictPill.textContent = 'ITERATE COHORT';
+    els.pilotVerdictBox.className = 'pilot-verdict-box warn';
+    els.pilotVerdictBox.textContent = `Borderline Signal: Above kill floor but below scale bar (≥8% opt-in, ≥70% retention, ≤65% loss ratio). Refine Hindi nudges or weekly peril pricing for 2 more weeks.`;
+  }
+}
+
 function bindEvents() {
+  document.querySelectorAll('.nav-pill').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigateToPage(link.dataset.page);
+    });
+  });
+
+  document.querySelectorAll('[data-goto]').forEach((btn) => {
+    btn.addEventListener('click', () => navigateToPage(btn.dataset.goto));
+  });
+
+  window.addEventListener('popstate', () => {
+    const page = ROUTE_TO_PAGE[window.location.pathname] || 'prototype';
+    navigateToPage(page, false);
+  });
+
   document.querySelectorAll('.phone-tab').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
@@ -565,10 +750,32 @@ function bindEvents() {
   });
 
   els.submitClaimBtn.addEventListener('click', runClaimFlow);
+
+  // Page 2 listeners
+  document.querySelectorAll('.pipe-node').forEach((node) => {
+    node.addEventListener('click', () => renderPipelineStage(node.dataset.pipe));
+  });
+  els.econPremSlider.addEventListener('input', updateEconomicsCalculator);
+  els.econShopsSlider.addEventListener('input', updateEconomicsCalculator);
+
+  // Page 3 listener
+  els.simulateDpdpBtn.addEventListener('click', simulateDpdpFirewall);
+
+  // Page 4 listeners
+  els.pilotOptIn.addEventListener('input', updatePilotEvaluator);
+  els.pilotRetention.addEventListener('input', updatePilotEvaluator);
+  els.pilotLossRatio.addEventListener('input', updatePilotEvaluator);
 }
 
 async function init() {
   bindEvents();
+  renderPipelineStage('ingest');
+  updateEconomicsCalculator();
+  updatePilotEvaluator();
+
+  const initialPage = ROUTE_TO_PAGE[window.location.pathname] || 'prototype';
+  navigateToPage(initialPage, false);
+
   const [healthRes, merchantsRes] = await Promise.all([fetch('/api/health'), fetch('/api/merchants')]);
   const health = await healthRes.json();
   const { merchants } = await merchantsRes.json();

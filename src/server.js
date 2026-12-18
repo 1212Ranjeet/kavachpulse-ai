@@ -67,8 +67,11 @@ async function readJsonBody(req, maxBytes = 8 * 1024 * 1024) {
   return raw ? JSON.parse(raw) : {};
 }
 
+const SPA_ROUTES = new Set(['/', '/architecture', '/compliance', '/pilot']);
+
 async function serveStatic(reqPath, res) {
-  const cleanPath = reqPath === '/' ? '/index.html' : reqPath.split('?')[0];
+  const rawPath = reqPath.split('?')[0];
+  const cleanPath = SPA_ROUTES.has(rawPath) ? '/index.html' : rawPath;
   const resolved = path.resolve(PUBLIC_DIR, `.${cleanPath}`);
   if (!resolved.startsWith(PUBLIC_DIR)) {
     res.writeHead(403);

@@ -126,12 +126,17 @@ test('POST /api/claim auto-approves small corroborated claim and escalates >cap 
   assert.equal(exclRes.json.approvedAmount, 0);
 });
 
-test('Static file server serves index.html and blocks directory traversal', async () => {
-  const indexRes = await invokeRoute('GET', '/');
-  assert.equal(indexRes.status, 200);
-  assert.match(indexRes.headers['Cache-Control'] || '', /no-store/);
-  assert.match(indexRes.text, /Paytm KavachPulse AI/);
-  assert.match(indexRes.text, /id="dpdpSharedRows"/);
+test('Static file server serves multi-page SPA routes and blocks traversal', async () => {
+  for (const route of ['/', '/architecture', '/compliance', '/pilot']) {
+    const res = await invokeRoute('GET', route);
+    assert.equal(res.status, 200);
+    assert.match(res.headers['Cache-Control'] || '', /no-store/);
+    assert.match(res.text, /Paytm KavachPulse AI/);
+    assert.match(res.text, /id="dpdpSharedRows"/);
+  }
+
+  const missingRes = await invokeRoute('GET', '/nonexistent-page');
+  assert.equal(missingRes.status, 404);
 
   const badRes = await invokeRoute('GET', '/../../etc/passwd');
   assert.ok(badRes.status === 403 || badRes.status === 404);
