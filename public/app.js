@@ -10,7 +10,8 @@ const state = {
   policyActiveMap: {},
   geminiKey: sessionStorage.getItem('ptm_gemini_key') || '',
   lastSpeechText: '',
-  diTimer: null
+  diTimer: null,
+  tourAbort: null
 };
 
 const ROUTE_TO_PAGE = {
@@ -62,6 +63,8 @@ const els = {
   merchantControlGroup: document.getElementById('merchantControlGroup'),
   merchantSelect: document.getElementById('merchantSelect'),
   modeBadge: document.getElementById('modeBadge'),
+  modeBadgeText: document.getElementById('modeBadgeText'),
+  autoTourBtn: document.getElementById('autoTourBtn'),
   keyToggleBtn: document.getElementById('keyToggleBtn'),
   keyDrawer: document.getElementById('keyDrawer'),
   geminiKeyInput: document.getElementById('geminiKeyInput'),
@@ -81,6 +84,9 @@ const els = {
   removeAiToggle: document.getElementById('removeAiToggle'),
   noAiCollapseBox: document.getElementById('noAiCollapseBox'),
   underwriteDetails: document.getElementById('underwriteDetails'),
+  riskGaugeArc: document.getElementById('riskGaugeArc'),
+  gaugeScoreNum: document.getElementById('gaugeScoreNum'),
+  breakdownPlaceholder: document.getElementById('breakdownPlaceholder'),
   shieldStatusPill: document.getElementById('shieldStatusPill'),
   todayCollection: document.getElementById('todayCollection'),
   todayTxns: document.getElementById('todayTxns'),
@@ -210,6 +216,21 @@ function showDynamicIsland(message, tone = 'cyan', durationMs = 3400) {
   }
 }
 
+function updateRiskGauge(score) {
+  const circumference = 276.46;
+  if (score === null || score === undefined) {
+    els.riskGaugeArc.style.strokeDashoffset = circumference;
+    els.riskGaugeArc.style.stroke = '#cbd5e1';
+    els.gaugeScoreNum.textContent = '—';
+    return;
+  }
+  const clamped = Math.max(0, Math.min(100, Number(score)));
+  const offset = circumference * (1 - clamped / 100);
+  els.riskGaugeArc.style.strokeDashoffset = offset.toFixed(2);
+  els.riskGaugeArc.style.stroke = clamped <= 45 ? '#00baf2' : clamped <= 69 ? '#f59e0b' : '#ef4444';
+  els.gaugeScoreNum.textContent = String(clamped);
+}
+
 function navigateToPage(pageName, pushHistory = true) {
   const validPage = PAGE_TO_ROUTE[pageName] ? pageName : 'prototype';
   state.activePage = validPage;
@@ -235,13 +256,13 @@ function navigateToPage(pageName, pushHistory = true) {
 
 function updateModeBadge(mode) {
   if (mode === 'gemini_live' || state.geminiKey) {
-    els.modeBadge.textContent = mode === 'gemini_live' ? 'Live Gemini AI Active' : 'Gemini Key Ready';
+    els.modeBadgeText.textContent = mode === 'gemini_live' ? 'Gemini Live' : 'Key Ready';
     els.modeBadge.className = 'mode-badge live';
   } else if (mode === 'simulation_fallback') {
-    els.modeBadge.textContent = 'Demo Simulation (API Fallback)';
+    els.modeBadgeText.textContent = 'Fallback Sim';
     els.modeBadge.className = 'mode-badge sim';
   } else {
-    els.modeBadge.textContent = 'Local AI Simulation Mode';
+    els.modeBadgeText.textContent = 'Simulation';
     els.modeBadge.className = 'mode-badge sim';
   }
 }
@@ -275,17 +296,17 @@ function renderDpdpSection(merchant, sumInsured, weeklyPremium, riskBand) {
   const kept = [
     'Raw customer UPI VPA & payer phone numbers',
     'Individual item-level billing & daily ledger',
-    'Original shop photos (auto-purged after 30d audit window)'
+    'Original shop photos (auto-purged after 30d window)'
   ];
   els.dpdpInsideList.innerHTML = kept.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
 
   const rows = [
-    ['Broker Entity', 'PIBPL (IRDA/DB 795/19)'],
+    ['Broker', 'PIBPL (IRDA/DB 795/19)'],
     ['KYC Token', `Verified • ${merchant.kycToken}`],
-    ['MCC & Pin Code', `${merchant.mcc} • ${merchant.pinCode}`],
+    ['MCC / Pin', `${merchant.mcc} • ${merchant.pinCode}`],
     ['Risk Band', formatRiskBand(riskBand)],
-    ['Cover / Premium', `${formatInr(sumInsured)} • ${formatInr(weeklyPremium)}/wk`],
-    ['Sec. 64VB Rail', 'Pre-paid weekly UPI / settlement holdback']
+    ['Cover', `${formatInr(sumInsured)} • ${formatInr(weeklyPremium)}/wk`],
+    ['Sec. 64VB', 'Pre-paid weekly holdback']
   ];
   els.dpdpSharedRows.innerHTML = rows
     .map(
@@ -305,26 +326,58 @@ function renderSettlementChart(merchant) {
   els.weatherSummary.textContent = `${merchant.weatherAlert.source}: ${merchant.weatherAlert.summary}`;
   els.weatherBadge.textContent = `${formatRiskBand(merchant.weatherAlert.level)} Alert`;
 
-  els.settlementChart.innerHTML = history
-    .map((d) => {
-      const pct = Math.max(12, Math.round((d.amount / maxVal) * 76));
+  const w = 420;
+  const h = 132;
+  const padTop = 22;
+  const padBottom = 22;
+  const plotH = h - padTop - padBottom;
+  const colW = w / Math.max(history.length, 1);
+  const avgY = padTop + plotH * (1 - merchant.avgDailySettlement / maxVal);
+
+  const barsSvg = history
+    .map((d, idx) => {
+      const barH = Math.max(10, (d.amount / maxVal) * plotH);
+      const x = idx * colW + colW * 0.22;
+      const bw = colW * 0.56;
+      const y = padTop + plotH - barH;
       const isAnomaly = d.amount < merchant.avgDailySettlement * 0.5;
+      const fill = isAnomaly ? 'url(#anomalyGrad)' : 'url(#paytmBarGrad)';
+      const cx = idx * colW + colW / 2;
       return `
-        <div class="bar-col" title="${escapeHtml(d.day)}: ${formatInr(d.amount)} (${d.txns} txns)">
-          <div class="bar-val">${formatInr(d.amount)}</div>
-          <div class="bar-fill ${isAnomaly ? 'anomaly' : ''}" style="height:${pct}px"></div>
-          <div class="bar-day">${escapeHtml(d.day)}</div>
-        </div>
+        <g>
+          <title>${escapeHtml(d.day)}: ${formatInr(d.amount)} (${d.txns} txns)</title>
+          <text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${isAnomaly ? '#dc2626' : '#475569'}">${escapeHtml(formatInr(d.amount))}</text>
+          <rect x="${x}" y="${y}" width="${bw}" height="${barH}" rx="5" fill="${fill}"></rect>
+          <text x="${cx}" y="${h - 6}" text-anchor="middle" font-size="10" font-weight="700" fill="${isAnomaly ? '#dc2626' : '#0f172a'}">${escapeHtml(d.day)}</text>
+        </g>
       `;
     })
     .join('');
 
+  els.settlementChart.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="7-day Paytm Soundbox collections">
+      <defs>
+        <linearGradient id="paytmBarGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#00baf2"/>
+          <stop offset="100%" stop-color="#003d99"/>
+        </linearGradient>
+        <linearGradient id="anomalyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fb923c"/>
+          <stop offset="100%" stop-color="#dc2626"/>
+        </linearGradient>
+      </defs>
+      <line x1="8" y1="${avgY.toFixed(1)}" x2="${w - 8}" y2="${avgY.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="4 4" stroke-width="1"/>
+      <text x="${w - 10}" y="${Math.max(11, avgY - 4).toFixed(1)}" text-anchor="end" font-size="8.5" font-weight="700" fill="#64748b">Avg ${escapeHtml(formatInr(merchant.avgDailySettlement))}</text>
+      ${barsSvg}
+    </svg>
+  `;
+
   const dip = history.find((d) => d.amount < merchant.avgDailySettlement * 0.5);
   if (dip) {
     const dropPct = Math.round((1 - dip.amount / merchant.avgDailySettlement) * 100);
-    els.anomalyCaption.textContent = `Paytm Soundbox Anomaly Signal: ${dip.day} volume dropped ${dropPct}% (${formatInr(dip.amount)} vs ${formatInr(merchant.avgDailySettlement)} avg) — usable as real-time outage/disaster claim corroboration.`;
+    els.anomalyCaption.textContent = `Soundbox Anomaly: ${dip.day} dropped ${dropPct}% (${formatInr(dip.amount)} vs ${formatInr(merchant.avgDailySettlement)} avg) — usable to corroborate outage/storm claims.`;
   } else {
-    els.anomalyCaption.textContent = `Paytm Soundbox Signal: Steady trading every day (~${formatInr(merchant.avgDailySettlement)}/day, no sudden outage drop) — flags uncorroborated disaster claims for video survey.`;
+    els.anomalyCaption.textContent = `Soundbox Signal: Steady daily trading (~${formatInr(merchant.avgDailySettlement)}/day, no outage dip) — flags uncorroborated disaster claims.`;
   }
 }
 
@@ -382,12 +435,14 @@ async function selectMerchant(merchantId) {
   els.qaAnswerBox.classList.add('hidden');
   els.claimAuditWrap.classList.add('hidden');
   els.assetTableWrap.classList.add('hidden');
+  els.breakdownPlaceholder.classList.remove('hidden');
 
-  els.engineStatusSub.textContent = 'Tap "Scan Shop & Generate Quote" on the phone to run Vision AI underwriting.';
+  els.engineStatusSub.textContent = 'Tap "Scan Shop" on the phone to run Vision AI.';
   els.latencyBadge.textContent = 'Ready';
-  els.statExposure.textContent = 'Pending Scan';
-  els.statRisk.textContent = 'Pending Scan';
-  els.stat64vb.textContent = `₹${merchant.baselineScan.weeklyPremium}/wk Pre-Paid`;
+  els.statExposure.textContent = 'Pending';
+  els.statRisk.textContent = 'Pending';
+  els.stat64vb.textContent = `₹${merchant.baselineScan.weeklyPremium}/wk`;
+  updateRiskGauge(null);
 
   renderDpdpSection(
     merchant,
@@ -443,22 +498,29 @@ async function runUnderwriteFlow() {
     els.engineStatusSub.textContent = u.underwriterSummary;
     els.latencyBadge.textContent = `${u.scanLatencyMs} ms`;
     els.statExposure.textContent = formatInr(u.estimatedExposure);
-    els.statRisk.textContent = `${u.riskScore} / 100 (${formatRiskBand(u.riskBand)})`;
+    els.statRisk.textContent = formatRiskBand(u.riskBand);
     els.stat64vb.textContent = `₹${data.section64VB.trancheAmountInr}/wk Pre-Paid`;
+    updateRiskGauge(u.riskScore);
 
-    els.assetTableWrap.classList.remove('hidden');
+    els.breakdownPlaceholder.classList.add('hidden');
     els.claimAuditWrap.classList.add('hidden');
+    els.assetTableWrap.classList.remove('hidden');
     els.assetTableWrap.innerHTML =
-      '<strong>AI-Detected Shop Assets (Zero Field Surveyor):</strong>' +
+      '<strong>AI-Detected Shop Assets (Zero Field Surveyor):</strong><div class="asset-bars-grid">' +
       u.detectedAssets
-        .map(
-          (a) => `
-          <div class="asset-row">
-            <span>${escapeHtml(a.name)}</span>
-            <strong>${formatInr(a.estValue)} • ${Math.round(a.confidence * 100)}% confidence</strong>
-          </div>`
-        )
-        .join('');
+        .map((a) => {
+          const pct = Math.round(a.confidence * 100);
+          return `
+            <div class="asset-bar-card">
+              <div class="asset-bar-top">
+                <span>${escapeHtml(a.name)}</span>
+                <strong>${formatInr(a.estValue)} • ${pct}%</strong>
+              </div>
+              <div class="conf-track"><div class="conf-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        })
+        .join('') +
+      '</div>';
 
     renderDpdpSection(
       state.activeMerchant,
@@ -570,6 +632,9 @@ async function runClaimFlow() {
 
     els.engineStatusSub.textContent = `Claim ${data.claimId} audited: Fraud Risk Score ${data.fraudRiskScore}/100`;
     els.latencyBadge.textContent = formatDecisionLabel(data.decision);
+    updateRiskGauge(data.fraudRiskScore);
+
+    els.breakdownPlaceholder.classList.add('hidden');
     els.assetTableWrap.classList.add('hidden');
     els.claimAuditWrap.classList.remove('hidden');
     els.claimAuditWrap.innerHTML =
@@ -589,7 +654,63 @@ async function runClaimFlow() {
   }
 }
 
-/* ==================== PAGE 2: ARCHITECTURE & ECONOMICS ==================== */
+/* ==================== AUTO-TOUR GUIDED WALKTHROUGH ==================== */
+async function runAutoTour() {
+  if (state.tourAbort) {
+    state.tourAbort.aborted = true;
+    state.tourAbort = null;
+    els.autoTourBtn.classList.remove('running');
+    els.autoTourBtn.textContent = '▶ Auto-Tour';
+    return;
+  }
+
+  const token = { aborted: false };
+  state.tourAbort = token;
+  els.autoTourBtn.classList.add('running');
+  els.autoTourBtn.textContent = '⏹ Stop Tour';
+
+  try {
+    navigateToPage('prototype');
+    els.merchantSelect.value = 'sharma-kirana';
+    await selectMerchant('sharma-kirana');
+    switchTab('scan');
+    if (token.aborted) return;
+
+    await sleep(500);
+    await runUnderwriteFlow();
+    if (token.aborted) return;
+
+    await sleep(1100);
+    state.policyActiveMap['sharma-kirana'] = true;
+    renderMerchantHeader(state.activeMerchant);
+    showDynamicIsland('Shield Active • ₹49/wk', 'green', 2600);
+    if (token.aborted) return;
+
+    await sleep(1200);
+    switchTab('truth');
+    els.questionInput.value = 'Cash stolen from drawer?';
+    await loadTruthCard('Cash stolen from drawer?');
+    if (token.aborted) return;
+
+    await sleep(1600);
+    switchTab('claim');
+    els.claimAmountInput.value = '3800';
+    await runClaimFlow();
+    if (token.aborted) return;
+
+    await sleep(1700);
+    els.merchantSelect.value = 'gupta-dairy';
+    await selectMerchant('gupta-dairy');
+    switchTab('claim');
+    await runClaimFlow();
+  } finally {
+    state.tourAbort = null;
+    els.autoTourBtn.classList.remove('running');
+    els.autoTourBtn.textContent = '▶ Auto-Tour';
+  }
+}
+
+/* ==================== PAGE 2, 3, 4 LOGIC ==================== */
 function renderPipelineStage(stageKey) {
   const info = PIPELINE_DETAILS[stageKey] || PIPELINE_DETAILS.ingest;
   document.querySelectorAll('.pipe-node').forEach((node) => {
@@ -597,7 +718,7 @@ function renderPipelineStage(stageKey) {
   });
   els.pipeDetailCard.innerHTML = `
     <h3>${escapeHtml(info.title)}</h3>
-    <p style="font-size:13px;color:var(--muted);">${escapeHtml(info.summary)}</p>
+    <p style="font-size:12.5px;color:var(--muted);">${escapeHtml(info.summary)}</p>
     <div class="pipe-detail-grid">
       <div class="pipe-detail-mini"><strong>Inputs</strong>${escapeHtml(info.inputs)}</div>
       <div class="pipe-detail-mini"><strong>Core AI Job</strong>${escapeHtml(info.aiJob)}</div>
@@ -624,7 +745,6 @@ function updateEconomicsCalculator() {
   els.econVerdictBox.textContent = `At ₹${weekly}/week across ${shops.toLocaleString('en-IN')} Paytm merchants, traditional field inspection + manual claims wipes out ~${Math.round((2100 / annualPerShop) * 100)}% of Year-1 premium, whereas KavachPulse AI keeps underwriting + triage cost under ${aiOpsPct}%.`;
 }
 
-/* ==================== PAGE 3: DPDP FIREWALL SIMULATOR ==================== */
 async function simulateDpdpFirewall() {
   els.simulateDpdpBtn.disabled = true;
   els.fwGateBadge.classList.add('scanning');
@@ -642,7 +762,6 @@ async function simulateDpdpFirewall() {
   els.simulateDpdpBtn.disabled = false;
 }
 
-/* ==================== PAGE 4: PILOT GATE EVALUATOR ==================== */
 function updatePilotEvaluator() {
   const optIn = Number(els.pilotOptIn.value);
   const retention = Number(els.pilotRetention.value);
@@ -688,6 +807,7 @@ function bindEvents() {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
+  els.autoTourBtn.addEventListener('click', runAutoTour);
   els.merchantSelect.addEventListener('change', (e) => selectMerchant(e.target.value));
 
   els.keyToggleBtn.addEventListener('click', () => {
@@ -789,6 +909,7 @@ function bindEvents() {
     els.noAiCollapseBox.classList.toggle('hidden', !removed);
     els.underwriteDetails.classList.toggle('hidden', removed);
     if (removed) {
+      els.breakdownPlaceholder.classList.add('hidden');
       els.assetTableWrap.classList.add('hidden');
       els.claimAuditWrap.classList.add('hidden');
       els.latencyBadge.textContent = 'AI Offline';
@@ -797,8 +918,9 @@ function bindEvents() {
       els.runScanBtn.textContent = 'AI Disabled — Field Survey Needed';
       showDynamicIsland('AI Removed — Unviable', 'amber', 3200);
     } else {
+      els.breakdownPlaceholder.classList.remove('hidden');
       els.latencyBadge.textContent = 'Ready';
-      els.engineStatusSub.textContent = 'AI restored: Tap "Scan Shop & Generate Quote" on the phone to run Vision AI underwriting.';
+      els.engineStatusSub.textContent = 'AI restored: Tap "Scan Shop" on the phone to run Vision AI.';
       els.runScanBtn.disabled = false;
       els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
       showDynamicIsland('AI Engine Restored', 'green', 2400);
@@ -854,17 +976,14 @@ function bindEvents() {
 
   els.submitClaimBtn.addEventListener('click', runClaimFlow);
 
-  // Page 2 listeners
   document.querySelectorAll('.pipe-node').forEach((node) => {
     node.addEventListener('click', () => renderPipelineStage(node.dataset.pipe));
   });
   els.econPremSlider.addEventListener('input', updateEconomicsCalculator);
   els.econShopsSlider.addEventListener('input', updateEconomicsCalculator);
 
-  // Page 3 listener
   els.simulateDpdpBtn.addEventListener('click', simulateDpdpFirewall);
 
-  // Page 4 listeners
   els.pilotOptIn.addEventListener('input', updatePilotEvaluator);
   els.pilotRetention.addEventListener('input', updatePilotEvaluator);
   els.pilotLossRatio.addEventListener('input', updatePilotEvaluator);
@@ -889,7 +1008,7 @@ async function init() {
     .join('');
 
   if (health.geminiConfigured) {
-    els.modeBadge.textContent = 'Live Gemini Key Configured';
+    els.modeBadgeText.textContent = 'Key Ready';
     els.modeBadge.className = 'mode-badge live';
   }
 
