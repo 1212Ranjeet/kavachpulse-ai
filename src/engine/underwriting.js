@@ -1,4 +1,6 @@
 import { getMerchantById } from '../data/merchants.js';
+import { McpTraceClient } from '../mcp/mcp-client.js';
+import { computeSettlementDrop } from '../mcp/paytm-mcp-server.js';
 
 const AUTO_PAYOUT_CAP_INR = 5000;
 const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -13,24 +15,7 @@ export function parseDataUrl(dataUrl) {
   return { mimeType: match[1], data: match[2] };
 }
 
-/**
- * Computes percentage drop on the lowest settlement day vs baseline average.
- */
-export function computeSettlementDrop(merchant) {
-  const history = merchant.settlementHistory7d || [];
-  if (!history.length) return { dropPct: 0, anomalyDay: null, minAmount: 0 };
-  let minDay = history[0];
-  for (const item of history) {
-    if (item.amount < minDay.amount) minDay = item;
-  }
-  const dropPct = Math.max(0, Math.round((1 - minDay.amount / merchant.avgDailySettlement) * 100));
-  return {
-    dropPct,
-    anomalyDay: minDay.day,
-    minAmount: minDay.amount,
-    eventNote: minDay.event
-  };
-}
+export { computeSettlementDrop };
 
 /**
  * Calls Google Gemini REST API for multimodal / text JSON inference when an API key is provided.
@@ -98,12 +83,21 @@ export function buildDpdpPayload(merchant, riskBand, sumInsured, weeklyPremium) 
 }
 
 /**
- * Flow 1: 60-second Vision + Soundbox Cashflow Micro-Underwriting.
+ * Flow 1: 60-second Vision + Soundbox Cashflow Micro-Underwriting orchestrated via MCP tools.
  */
 export async function runUnderwriting({ merchantId, imageDataUrl, customNote = '', shopHint = '', apiKey = '' }) {
   const merchant = getMerchantById(merchantId);
   const effectiveKey = apiKey || process.env.GEMINI_API_KEY || '';
   const imagePart = parseDataUrl(imageDataUrl);
+  const mcp = new McpTraceClient();
+
+  // Execute DPDP-scoped MCP tool pipeline
+  const kycContext = await mcp.callTool('paytm_get_merchant_kyc_token', { merchantId: merchant.id });
+  const soundboxPulse = await mcp.callTool('paytm_get_soundbox_pulse', { merchantId: merchant.id });
+  const weatherAlert = await mcp.callTool('weather_get_hyperlocal_alert', {
+    merchantId: merchant.id,
+    pinCode: kycContext.pinCode
+  });
 
   // If user explicitly tests Pharmacy Photo vs Kirana Photo in simulation, reflect matching assets
   const hintLower = `${shopHint} ${customNote}`.toLowerCase();
@@ -121,10 +115,11 @@ export async function runUnderwriting({ merchantId, imageDataUrl, customNote = '
   if (effectiveKey && imagePart) {
     try {
       const prompt = `You are an Indian commercial micro-insurance underwriter for Paytm KavachPulse AI.
-Inspect this retail shop photo along with the merchant's Paytm profile:
-- Shop: ${merchant.name} (${merchant.category}, MCC ${merchant.mcc}, ${merchant.city})
-- Active days (30d): ${merchant.activeDays30d}/30, Avg daily QR settlement: INR ${merchant.avgDailySettlement}
-- Weather/Grid alert: ${merchant.weatherAlert.summary}
+Inspect this retail shop photo along with the verified MCP tool outputs:
+- Shop: ${merchant.name} (${merchant.category}, MCC ${kycContext.mcc}, ${kycContext.city})
+- KYC Token (DPDP-safe): ${kycContext.kycToken}
+- Soundbox Pulse: ${soundboxPulse.activeDays30d}/30 active days, Avg daily QR settlement: INR ${soundboxPulse.avgDailySettlementInr}
+- Weather/Grid MCP alert: ${weatherAlert.summary} (${weatherAlert.source})
 - Additional note: ${customNote || 'None'}
 
 Return strictly valid JSON with keys:
@@ -153,7 +148,14 @@ Keep weeklyPremium between 39 and 99 INR, and ensure Hindi bullets use natural D
 
   const assets = aiResult?.detectedAssets?.length ? aiResult.detectedAssets : baseline.detectedAssets;
   const estimatedExposure = Number(aiResult?.estimatedExposure) || baseline.estimatedExposure;
-  const recommendedSumInsured = Number(aiResult?.recommendedSumInsured) || baseline.recommendedSumInsured;
+
+  const quoteResult = await mcp.callTool('pibpl_calculate_micro_quote', {
+    merchantId: merchant.id,
+    estimatedExposureInr: estimatedExposure,
+    weatherLevel: weatherAlert.level
+  });
+
+  const recommendedSumInsured = Number(aiResult?.recommendedSumInsured) || baseline.recommendedSumInsured || quoteResult.recommendedSumInsuredInr;
   const weeklyPremium = Number(aiResult?.weeklyPremium) || baseline.weeklyPremium;
   const riskScore = Number(aiResult?.riskScore) || baseline.riskScore;
   const riskBand = aiResult?.riskBand || baseline.riskBand;
@@ -185,7 +187,7 @@ Keep weeklyPremium between 39 and 99 INR, and ensure Hindi bullets use natural D
       riskBand,
       underwriterSummary:
         aiResult?.underwriterSummary ||
-        `Verified ${merchant.activeDays30d}/30 active QR trading days (₹${merchant.avgDailySettlement.toLocaleString('en-IN')}/day avg) + ${assets.length} insured shop asset classes. Quoted ₹${weeklyPremium}/week pre-paid tranche via PIBPL.`,
+        `MCP orchestrated ${mcp.getTrace().length} tools: verified ${soundboxPulse.activeDays30d}/30 QR days (₹${soundboxPulse.avgDailySettlementInr.toLocaleString('en-IN')}/day avg) + ${assets.length} asset classes. Quoted ₹${weeklyPremium}/wk via PIBPL.`,
       coveredItemsEn: aiResult?.coveredItemsEn || baseline.coveredItemsEn,
       notCoveredEn: aiResult?.notCoveredEn || baseline.notCoveredEn,
       coveredItemsHi: aiResult?.coveredItemsHi || baseline.coveredItemsHi,
@@ -197,7 +199,38 @@ Keep weeklyPremium between 39 and 99 INR, and ensure Hindi bullets use natural D
       collectionRail: 'UPI Autopay / Weekly Sunday Settlement Holdback',
       coverageWindow: '7 days forward from successful ₹' + weeklyPremium + ' deduction'
     },
-    dpdpCompliance: buildDpdpPayload(merchant, riskBand, recommendedSumInsured, weeklyPremium)
+    dpdpCompliance: buildDpdpPayload(merchant, riskBand, recommendedSumInsured, weeklyPremium),
+    mcpTrace: mcp.getTrace()
+  };
+}
+
+/**
+ * Policy Activation: Debits weekly Section 64VB tranche via Paytm MCP and returns Digital Kavach Card.
+ */
+export async function activatePolicy({ merchantId, weeklyPremium, sumInsured }) {
+  const merchant = getMerchantById(merchantId);
+  const mcp = new McpTraceClient();
+
+  const kyc = await mcp.callTool('paytm_get_merchant_kyc_token', { merchantId: merchant.id });
+  const debit = await mcp.callTool('paytm_debit_sec64vb_tranche', {
+    merchantId: merchant.id,
+    amountInr: weeklyPremium || merchant.baselineScan.weeklyPremium,
+    sumInsuredInr: sumInsured || merchant.baselineScan.recommendedSumInsured
+  });
+
+  return {
+    activated: true,
+    merchantName: merchant.name,
+    owner: merchant.owner,
+    kycToken: kyc.kycToken,
+    policyNumber: debit.policyNumber,
+    transactionId: debit.transactionId,
+    debitedAmountInr: debit.debitedAmountInr,
+    sumInsuredInr: debit.sumInsuredInr,
+    collectionRail: debit.collectionRail,
+    nextDebitLabel: debit.nextDebitLabel,
+    section64VBCompliant: debit.section64VBCompliant,
+    mcpTrace: mcp.getTrace()
   };
 }
 
@@ -209,6 +242,9 @@ export async function explainPolicy({ merchantId, language = 'hi', question = ''
   const scan = merchant.baselineScan;
   const effectiveKey = apiKey || process.env.GEMINI_API_KEY || '';
   const isHindi = language === 'hi';
+  const mcp = new McpTraceClient();
+
+  await mcp.callTool('paytm_get_merchant_kyc_token', { merchantId: merchant.id });
 
   const covered = isHindi ? scan.coveredItemsHi : scan.coveredItemsEn;
   const notCovered = isHindi ? scan.notCoveredHi : scan.notCoveredEn;
@@ -269,12 +305,13 @@ Return strictly valid JSON: {"answer": string}`;
     covered,
     notCovered,
     answer,
-    speechScript
+    speechScript,
+    mcpTrace: mcp.getTrace()
   };
 }
 
 /**
- * Flow 3: Multimodal Claim Triage + Paytm Soundbox Anomaly Cross-Check.
+ * Flow 3: Multimodal Claim Triage + Paytm Soundbox Anomaly Cross-Check via MCP tools.
  */
 export async function triageClaim({
   merchantId,
@@ -288,7 +325,14 @@ export async function triageClaim({
   const amount = Math.max(100, Number(claimedAmount) || 0);
   const imagePart = parseDataUrl(imageDataUrl);
   const effectiveKey = apiKey || process.env.GEMINI_API_KEY || '';
-  const settlementSignal = computeSettlementDrop(merchant);
+  const mcp = new McpTraceClient();
+
+  const soundboxPulse = await mcp.callTool('paytm_get_soundbox_pulse', { merchantId: merchant.id });
+  const weatherAlert = await mcp.callTool('weather_get_hyperlocal_alert', {
+    merchantId: merchant.id,
+    pinCode: merchant.pinCode
+  });
+  const settlementSignal = soundboxPulse.anomalyCheck || computeSettlementDrop(merchant);
 
   let mode = 'simulation';
   let fallbackReason = null;
@@ -297,12 +341,12 @@ export async function triageClaim({
   if (effectiveKey && imagePart) {
     try {
       const prompt = `You are Paytm KavachPulse AI's micro-claim triage auditor.
-Inspect this damage photo and compare it against the merchant's claim & Paytm Soundbox signal:
+Inspect this damage photo and compare it against the merchant's claim & MCP Soundbox signal:
 - Merchant: ${merchant.name} (${merchant.category})
 - Claimed amount: INR ${amount} (Auto-payout cap: INR ${AUTO_PAYOUT_CAP_INR})
 - Merchant description: "${description}"
 - Paytm 7-day Soundbox anomaly check: ${settlementSignal.dropPct}% QR drop on ${settlementSignal.anomalyDay} (${settlementSignal.eventNote || 'Normal trading'})
-- Weather/Grid feed: ${merchant.weatherAlert.summary}
+- Weather/Grid MCP feed: ${weatherAlert.summary}
 
 Return strictly valid JSON:
 {
@@ -328,6 +372,14 @@ Return strictly valid JSON:
   const withinAutoCap = amount <= AUTO_PAYOUT_CAP_INR;
   const consistent = aiVisualAssessment ? Boolean(aiVisualAssessment.damageConsistentWithDescription) : !isExcludedCashClaim;
 
+  const triageRes = await mcp.callTool('pibpl_submit_claim_triage', {
+    merchantId: merchant.id,
+    claimedAmountInr: amount,
+    dropPct: settlementSignal.dropPct,
+    damageSummary: aiVisualAssessment?.visualDamageSummary || description,
+    isExcluded: isExcludedCashClaim || !consistent
+  });
+
   let fraudRiskScore = 18;
   const reasoningSteps = [];
 
@@ -343,7 +395,7 @@ Return strictly valid JSON:
 
   if (hasSettlementCorroboration) {
     reasoningSteps.push(
-      `Paytm Soundbox check passed: ${settlementSignal.dropPct}% drop on ${settlementSignal.anomalyDay} (₹${settlementSignal.minAmount.toLocaleString('en-IN')} vs ₹${merchant.avgDailySettlement.toLocaleString('en-IN')} avg) matches ${merchant.weatherAlert.source}.`
+      `Paytm Soundbox check passed: ${settlementSignal.dropPct}% drop on ${settlementSignal.anomalyDay} (₹${settlementSignal.minAmount.toLocaleString('en-IN')} vs ₹${merchant.avgDailySettlement.toLocaleString('en-IN')} avg) matches ${weatherAlert.source}.`
     );
   } else {
     fraudRiskScore += 46;
@@ -366,38 +418,21 @@ Return strictly valid JSON:
     reasoningSteps.push(`Amount guardrail passed: ₹${amount.toLocaleString('en-IN')} is within ₹${AUTO_PAYOUT_CAP_INR.toLocaleString('en-IN')} fast-track micro-cap.`);
   }
 
-  let decision = 'AUTO_APPROVED';
-  let decisionLabel = 'Instant AI Auto-Approved Payout';
-  let approvedAmount = amount;
-  let turnaroundEstimate = '< 2 hours to Paytm Bank Account';
-
-  if (isExcludedCashClaim || !consistent) {
-    decision = 'EXCLUSION_REVIEW';
-    decisionLabel = 'Flagged — Policy Exclusion / Manual Review';
-    approvedAmount = 0;
-    turnaroundEstimate = '24–48 hrs human broker clarification';
-  } else if (!hasSettlementCorroboration || !withinAutoCap) {
-    decision = 'VIDEO_SURVEYOR_ESCALATION';
-    decisionLabel = 'Escalated to Insurer 3-Min Video Survey';
-    approvedAmount = 0;
-    turnaroundEstimate = 'Same-day live video inspection link sent';
-  }
-
   return {
     mode,
     fallbackReason,
-    claimId: `CLM-PTM-${Math.floor(100000 + (amount + merchant.avgDailySettlement) % 899999)}`,
-    decision,
-    decisionLabel,
+    claimId: triageRes.claimId,
+    decision: triageRes.decision,
+    decisionLabel: triageRes.decisionLabel,
     claimedAmount: amount,
-    approvedAmount,
-    turnaroundEstimate,
+    approvedAmount: triageRes.approvedAmountInr,
+    turnaroundEstimate: triageRes.turnaroundEstimate,
     fraudRiskScore: Math.min(98, fraudRiskScore),
     settlementCorroboration: {
       passed: hasSettlementCorroboration,
       dropPct: settlementSignal.dropPct,
       anomalyDay: settlementSignal.anomalyDay,
-      weatherAlert: merchant.weatherAlert.summary
+      weatherAlert: weatherAlert.summary
     },
     visualAssessment: aiVisualAssessment || {
       severity: amount > 3500 ? 'MODERATE' : 'LOW',
@@ -406,6 +441,7 @@ Return strictly valid JSON:
       visualConfidence: 0.91
     },
     reasoningSteps,
-    dpdpAuditNote: 'Damage photo hashed & purged post-adjudication window; only claim packet & risk verdict transmitted to partner insurer via PIBPL.'
+    dpdpAuditNote: 'Damage photo hashed & purged post-adjudication window; only claim packet & risk verdict transmitted to partner insurer via PIBPL.',
+    mcpTrace: mcp.getTrace()
   };
 }

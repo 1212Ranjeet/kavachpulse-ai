@@ -7,7 +7,8 @@ const state = {
   claimImageDataUrl: '',
   claimScenarioHint: '',
   language: 'en',
-  policyActiveMap: {},
+  policyMap: {},
+  mcpTraceHistory: [],
   geminiKey: sessionStorage.getItem('ptm_gemini_key') || '',
   lastSpeechText: '',
   diTimer: null,
@@ -30,38 +31,44 @@ const PAGE_TO_ROUTE = {
 
 const PIPELINE_DETAILS = {
   ingest: {
-    title: 'Stage 01 — Shop Photos + Paytm Soundbox Signal',
-    summary: 'Captures 3 quick shop images via Paytm for Business and joins them with verified merchant KYC, MCC, and 30-day QR/Soundbox settlement stability.',
-    inputs: '3 shop photos, MCC, Pin code, 30d settlement band',
-    aiJob: 'Extracts visual context & checks merchant trading continuity without paper forms',
-    withoutAi: 'Requires manual KYC/shop verification forms and drop-heavy agent visits'
+    title: 'Stage 01 — Shop Photos + Paytm Soundbox MCP Vault',
+    summary: 'Captures live phone camera shop photos and joins them via paytm-merchant-mcp with DPDP-safe KYC tokens and 30-day QR/Soundbox stability.',
+    inputs: 'Camera shop photo, paytm_get_merchant_kyc_token, paytm_get_soundbox_pulse',
+    aiJob: 'Extracts visual context & verifies active trading continuity without raw PII exposure',
+    withoutAi: 'Requires manual KYC/shop inspection forms and drop-heavy field visits'
   },
   vision: {
     title: 'Stage 02 — Zero-Surveyor Vision Underwriter (<60s)',
-    summary: 'Multimodal Vision AI identifies racks, chillers, deep freezers, and Paytm Soundbox hardware to estimate inventory exposure and price a ₹49/wk sachet.',
-    inputs: 'Shop image features + hyperlocal IMD flood/outage risk',
+    summary: 'Multimodal Vision AI identifies racks, chillers, deep freezers, and Paytm Soundbox hardware, merging weather-risk-mcp alerts to quote ₹49/wk.',
+    inputs: 'Shop image features + weather_get_hyperlocal_alert',
     aiJob: 'Replaces ₹1,500+ physical surveyor inspection with automated asset & risk scoring',
     withoutAi: 'Surveyor cost exceeds annual micro-premium—making ₹49/wk policies impossible'
   },
   voice: {
-    title: 'Stage 03 — Vernacular No-Jargon Truth Card & Voice Q&A',
-    summary: 'Translates dense insurer PDFs into 3 Hindi or English audio bullets anchored to the merchant’s actual scanned assets and answers tough exclusions honestly.',
-    inputs: 'Insurer policy rules + detected assets + Hindi/English query',
+    title: 'Stage 03 — Vernacular No-Jargon Truth Card & Voice Mic',
+    summary: 'Translates dense insurer PDFs into 3 English/Hindi audio bullets anchored to scanned assets and supports voice Q&A via phone mic.',
+    inputs: 'Insurer policy rules + detected assets + Hindi/English speech',
     aiJob: 'Generates plain-language Covered/Excluded rules playable directly on AI Soundbox',
     withoutAi: 'Shopkeepers ignore 30-page English contracts and distrust hidden claim rejections'
   },
   claims: {
-    title: 'Stage 04 — Multimodal Claim Triage + Soundbox Fraud Check',
-    summary: 'Validates damage photos against Paytm QR/Soundbox volume drops and IMD alerts to auto-approve claims ≤ ₹5,000 in hours while escalating anomalies.',
-    inputs: 'Damage photo + claim description + 7d QR settlement drop %',
+    title: 'Stage 04 — Multimodal Claim Triage + Soundbox Anomaly Check',
+    summary: 'Validates damage photos against Paytm QR/Soundbox drops and weather alerts via insurer-pibpl-mcp to auto-approve claims ≤ ₹5,000.',
+    inputs: 'Damage photo + voice note + pibpl_submit_claim_triage',
     aiJob: 'Verifies damage consistency & catches uncorroborated disaster claims automatically',
     withoutAi: 'Manual claim adjustment costs ₹600+ per ticket and takes weeks for tiny payouts'
   }
 };
 
 const els = {
+  workspaceGrid: document.getElementById('workspaceGrid'),
   merchantControlGroup: document.getElementById('merchantControlGroup'),
   merchantSelect: document.getElementById('merchantSelect'),
+  phoneModeBtn: document.getElementById('phoneModeBtn'),
+  lanUrlBtn: document.getElementById('lanUrlBtn'),
+  lanDrawer: document.getElementById('lanDrawer'),
+  lanUrlText: document.getElementById('lanUrlText'),
+  copyLanBtn: document.getElementById('copyLanBtn'),
   modeBadge: document.getElementById('modeBadge'),
   modeBadgeText: document.getElementById('modeBadgeText'),
   autoTourBtn: document.getElementById('autoTourBtn'),
@@ -75,10 +82,22 @@ const els = {
   dynamicIsland: document.getElementById('dynamicIsland'),
   diLiveDot: document.getElementById('diLiveDot'),
   diLiveText: document.getElementById('diLiveText'),
+  mobileMcpPill: document.getElementById('mobileMcpPill'),
+  mobileMcpCount: document.getElementById('mobileMcpCount'),
+  mobileMcpModal: document.getElementById('mobileMcpModal'),
+  closeMobileMcpBtn: document.getElementById('closeMobileMcpBtn'),
+  mobileMcpList: document.getElementById('mobileMcpList'),
   stormNudgeBanner: document.getElementById('stormNudgeBanner'),
   dismissStormBtn: document.getElementById('dismissStormBtn'),
   stormNudgeCopy: document.getElementById('stormNudgeCopy'),
   stormQuickActivateBtn: document.getElementById('stormQuickActivateBtn'),
+  homeStartScanBtn: document.getElementById('homeStartScanBtn'),
+  liveTxFeed: document.getElementById('liveTxFeed'),
+  kavachWalletCard: document.getElementById('kavachWalletCard'),
+  kcStatusBadge: document.getElementById('kcStatusBadge'),
+  kcPolicyNo: document.getElementById('kcPolicyNo'),
+  kcCoverVal: document.getElementById('kcCoverVal'),
+  kcTxnFoot: document.getElementById('kcTxnFoot'),
   triggerStormBtn: document.getElementById('triggerStormBtn'),
   soundboxLiveBanner: document.getElementById('soundboxLiveBanner'),
   removeAiToggle: document.getElementById('removeAiToggle'),
@@ -94,6 +113,7 @@ const els = {
   shopPreviewImg: document.getElementById('shopPreviewImg'),
   scanBeam: document.getElementById('scanBeam'),
   shopSampleTag: document.getElementById('shopSampleTag'),
+  shopCameraInput: document.getElementById('shopCameraInput'),
   shopFileInput: document.getElementById('shopFileInput'),
   runScanBtn: document.getElementById('runScanBtn'),
   scanErrorBox: document.getElementById('scanErrorBox'),
@@ -109,12 +129,15 @@ const els = {
   coveredList: document.getElementById('coveredList'),
   notCoveredList: document.getElementById('notCoveredList'),
   questionInput: document.getElementById('questionInput'),
+  qaMicBtn: document.getElementById('qaMicBtn'),
   askBtn: document.getElementById('askBtn'),
   qaAnswerBox: document.getElementById('qaAnswerBox'),
   claimPreviewImg: document.getElementById('claimPreviewImg'),
+  claimCameraInput: document.getElementById('claimCameraInput'),
   claimFileInput: document.getElementById('claimFileInput'),
   claimAmountInput: document.getElementById('claimAmountInput'),
   claimDescInput: document.getElementById('claimDescInput'),
+  claimMicBtn: document.getElementById('claimMicBtn'),
   submitClaimBtn: document.getElementById('submitClaimBtn'),
   claimResultCard: document.getElementById('claimResultCard'),
   claimDecisionBadge: document.getElementById('claimDecisionBadge'),
@@ -130,11 +153,17 @@ const els = {
   statExposure: document.getElementById('statExposure'),
   statRisk: document.getElementById('statRisk'),
   stat64vb: document.getElementById('stat64vb'),
+  inspAuditPane: document.getElementById('inspAuditPane'),
+  inspMcpPane: document.getElementById('inspMcpPane'),
+  desktopMcpBadge: document.getElementById('desktopMcpBadge'),
+  desktopMcpTraceList: document.getElementById('desktopMcpTraceList'),
   assetTableWrap: document.getElementById('assetTableWrap'),
   claimAuditWrap: document.getElementById('claimAuditWrap'),
   dpdpInsideList: document.getElementById('dpdpInsideList'),
   dpdpSharedRows: document.getElementById('dpdpSharedRows'),
   pipeDetailCard: document.getElementById('pipeDetailCard'),
+  mcpCatalogCount: document.getElementById('mcpCatalogCount'),
+  mcpRegistryGrid: document.getElementById('mcpRegistryGrid'),
   econPremSlider: document.getElementById('econPremSlider'),
   econShopsSlider: document.getElementById('econShopsSlider'),
   econPremVal: document.getElementById('econPremVal'),
@@ -231,6 +260,33 @@ function updateRiskGauge(score) {
   els.gaugeScoreNum.textContent = String(clamped);
 }
 
+function appendMcpTrace(entries = []) {
+  if (!entries.length) return;
+  state.mcpTraceHistory = [...entries, ...state.mcpTraceHistory].slice(0, 18);
+  const count = state.mcpTraceHistory.length;
+  els.desktopMcpBadge.textContent = String(count);
+  els.mobileMcpCount.textContent = String(count);
+
+  const html = state.mcpTraceHistory
+    .map(
+      (t) => `
+      <div class="mcp-trace-card">
+        <div class="mcp-trace-top">
+          <strong>${escapeHtml(t.tool)}</strong>
+          <div>
+            <span class="mcp-ns">${escapeHtml(t.server)}</span>
+            <span style="font-size:10px;color:var(--muted);margin-left:4px;">${t.durationMs}ms</span>
+          </div>
+        </div>
+        <pre>${escapeHtml(JSON.stringify(t.output || t.error, null, 2))}</pre>
+      </div>`
+    )
+    .join('');
+
+  els.desktopMcpTraceList.innerHTML = html;
+  els.mobileMcpList.innerHTML = html;
+}
+
 function navigateToPage(pageName, pushHistory = true) {
   const validPage = PAGE_TO_ROUTE[pageName] ? pageName : 'prototype';
   state.activePage = validPage;
@@ -256,13 +312,13 @@ function navigateToPage(pageName, pushHistory = true) {
 
 function updateModeBadge(mode) {
   if (mode === 'gemini_live' || state.geminiKey) {
-    els.modeBadgeText.textContent = mode === 'gemini_live' ? 'Gemini Live' : 'Key Ready';
+    els.modeBadgeText.textContent = mode === 'gemini_live' ? 'Gemini + MCP' : 'Key Ready';
     els.modeBadge.className = 'mode-badge live';
   } else if (mode === 'simulation_fallback') {
-    els.modeBadgeText.textContent = 'Fallback Sim';
+    els.modeBadgeText.textContent = 'MCP Fallback';
     els.modeBadge.className = 'mode-badge sim';
   } else {
-    els.modeBadgeText.textContent = 'Simulation';
+    els.modeBadgeText.textContent = 'MCP Local';
     els.modeBadge.className = 'mode-badge sim';
   }
 }
@@ -290,6 +346,34 @@ function switchTab(tabName) {
   document.querySelectorAll('.tab-panel').forEach((panel) => {
     panel.classList.toggle('active', panel.id === `tab-${tabName}`);
   });
+}
+
+function switchInspectorTab(tabKey) {
+  document.querySelectorAll('.insp-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.insp === tabKey);
+  });
+  els.inspAuditPane.classList.toggle('hidden', tabKey !== 'audit');
+  els.inspMcpPane.classList.toggle('hidden', tabKey !== 'mcp');
+}
+
+function renderLiveTxFeed(merchant) {
+  const txns = [
+    { who: 'UPI • Ramesh Kumar', time: '2 mins ago • Soundbox announced', amt: 180 },
+    { who: 'UPI • Anjali Verma', time: '9 mins ago • Soundbox announced', amt: 65 },
+    { who: 'UPI • Sunil Sharma', time: '24 mins ago • Soundbox announced', amt: 420 }
+  ];
+  els.liveTxFeed.innerHTML = txns
+    .map(
+      (t) => `
+      <div class="tx-row">
+        <div>
+          <strong>${escapeHtml(t.who)}</strong>
+          <span>${escapeHtml(t.time)}</span>
+        </div>
+        <strong>+${formatInr(t.amt)}</strong>
+      </div>`
+    )
+    .join('');
 }
 
 function renderDpdpSection(merchant, sumInsured, weeklyPremium, riskBand) {
@@ -388,14 +472,31 @@ function renderMerchantHeader(merchant) {
   els.todayTxns.textContent = `${merchant.totalTxnsToday} txns`;
   els.weeklyQuotePill.textContent = `${formatInr(merchant.baselineScan.weeklyPremium)} / wk`;
 
-  const isActive = Boolean(state.policyActiveMap[merchant.id]);
+  const policy = state.policyMap[merchant.id];
+  const isActive = Boolean(policy);
   els.shieldStatusPill.textContent = isActive ? 'Shield Active' : 'Uninsured';
   els.shieldStatusPill.className = `shield-pill ${isActive ? 'active' : 'inactive'}`;
   els.activatePolicyBtn.textContent = isActive
-    ? '✓ KavachPulse Active (₹' + merchant.baselineScan.weeklyPremium + '/wk)'
+    ? '✓ KavachPulse Active (' + policy.policyNumber + ')'
     : '1-Tap Activate via Weekly Settlement';
   els.activatePolicyBtn.classList.toggle('activated', isActive);
-  els.activationReceipt.classList.toggle('hidden', !isActive);
+
+  if (isActive) {
+    els.activationReceipt.classList.remove('hidden');
+    els.activationReceipt.textContent = `✓ Sec. 64VB Paid (${policy.transactionId}) • ${policy.nextDebitLabel}`;
+    els.kavachWalletCard.classList.add('active');
+    els.kcStatusBadge.textContent = 'ACTIVE';
+    els.kcPolicyNo.textContent = policy.policyNumber;
+    els.kcCoverVal.textContent = `${formatInr(policy.sumInsuredInr)} • ₹${policy.debitedAmountInr}/wk`;
+    els.kcTxnFoot.textContent = `Paid via ${policy.collectionRail} (${policy.transactionId})`;
+  } else {
+    els.activationReceipt.classList.add('hidden');
+    els.kavachWalletCard.classList.remove('active');
+    els.kcStatusBadge.textContent = 'Preview (Not Active)';
+    els.kcPolicyNo.textContent = 'Activate in Scan Tab';
+    els.kcCoverVal.textContent = `₹${merchant.baselineScan.weeklyPremium} / wk`;
+    els.kcTxnFoot.textContent = 'Pre-paid weekly UPI / settlement tranche';
+  }
 }
 
 function highlightShopSampleBtn(samplePath) {
@@ -408,6 +509,7 @@ async function selectMerchant(merchantId) {
   const merchant = state.merchants.find((m) => m.id === merchantId) || state.merchants[0];
   state.activeMerchant = merchant;
   renderMerchantHeader(merchant);
+  renderLiveTxFeed(merchant);
   renderSettlementChart(merchant);
 
   els.shopPreviewImg.src = merchant.defaultSampleShop;
@@ -437,7 +539,7 @@ async function selectMerchant(merchantId) {
   els.assetTableWrap.classList.add('hidden');
   els.breakdownPlaceholder.classList.remove('hidden');
 
-  els.engineStatusSub.textContent = 'Tap "Scan Shop" on the phone to run Vision AI.';
+  els.engineStatusSub.textContent = 'Tap "Scan Shop" on the phone to invoke MCP tools.';
   els.latencyBadge.textContent = 'Ready';
   els.statExposure.textContent = 'Pending';
   els.statRisk.textContent = 'Pending';
@@ -460,10 +562,10 @@ async function runUnderwriteFlow() {
   els.quoteResultCard.classList.add('hidden');
   els.scanBeam.classList.remove('hidden');
   els.runScanBtn.disabled = true;
-  els.runScanBtn.textContent = 'Scanning Shop with AI...';
-  els.engineStatusSub.textContent = 'Running Vision AI asset scan + Paytm settlement check...';
-  els.latencyBadge.textContent = 'Scanning...';
-  showDynamicIsland('Vision AI Scanning...', 'cyan', 0);
+  els.runScanBtn.textContent = 'Running MCP + Vision AI...';
+  els.engineStatusSub.textContent = 'Calling paytm-merchant-mcp, weather-risk-mcp & insurer-pibpl-mcp...';
+  els.latencyBadge.textContent = 'MCP Running...';
+  showDynamicIsland('MCP + Vision AI...', 'cyan', 0);
 
   try {
     const [res] = await Promise.all([
@@ -476,7 +578,7 @@ async function runUnderwriteFlow() {
           shopHint: state.shopHint
         })
       }),
-      sleep(550)
+      sleep(520)
     ]);
 
     const data = await res.json();
@@ -484,6 +586,7 @@ async function runUnderwriteFlow() {
       throw new Error(data.error || 'Underwriting scan failed');
     }
     updateModeBadge(data.mode);
+    appendMcpTrace(data.mcpTrace);
 
     const u = data.underwriting;
     els.quoteResultCard.classList.remove('hidden');
@@ -530,7 +633,7 @@ async function runUnderwriteFlow() {
     );
 
     els.quoteResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    showDynamicIsland(`${formatInr(u.recommendedSumInsured)} • ${formatInr(u.weeklyPremium)}/wk`, 'cyan', 3400);
+    showDynamicIsland(`${formatInr(u.recommendedSumInsured)} • ₹${u.weeklyPremium}/wk`, 'cyan', 3400);
   } catch (err) {
     els.scanErrorBox.textContent = err.message || 'Could not complete scan. Please try again.';
     els.scanErrorBox.classList.remove('hidden');
@@ -542,6 +645,34 @@ async function runUnderwriteFlow() {
       els.runScanBtn.disabled = false;
       els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
     }
+  }
+}
+
+async function activateCurrentMerchantPolicy() {
+  if (!state.activeMerchant) return;
+  const m = state.activeMerchant;
+  els.activatePolicyBtn.disabled = true;
+  els.activatePolicyBtn.textContent = 'Debiting Sec. 64VB Tranche...';
+
+  try {
+    const res = await fetch('/api/activate', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({
+        merchantId: m.id,
+        weeklyPremium: m.baselineScan.weeklyPremium,
+        sumInsured: m.baselineScan.recommendedSumInsured
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Activation failed');
+
+    state.policyMap[m.id] = data;
+    appendMcpTrace(data.mcpTrace);
+    renderMerchantHeader(m);
+    showDynamicIsland(`Shield Active • ${data.policyNumber}`, 'green', 3600);
+  } finally {
+    els.activatePolicyBtn.disabled = false;
   }
 }
 
@@ -559,6 +690,7 @@ async function loadTruthCard(question = '') {
   const data = await res.json();
   if (!res.ok) return;
   updateModeBadge(data.mode);
+  if (question.trim() && data.mcpTrace) appendMcpTrace(data.mcpTrace);
 
   els.coveredList.innerHTML = data.covered.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
   els.notCoveredList.innerHTML = data.notCovered.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
@@ -593,10 +725,34 @@ function speakTruthCard() {
   window.speechSynthesis.speak(utter);
 }
 
+function listenWithVoiceMic(targetInput, btnEl, onResult) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    alert('Voice recognition requires Chrome/Safari with microphone permission—you can type directly as well.');
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = state.language === 'hi' ? 'hi-IN' : 'en-IN';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+
+  btnEl.classList.add('listening');
+  rec.onresult = (event) => {
+    const transcript = event.results?.[0]?.[0]?.transcript || '';
+    if (transcript) {
+      targetInput.value = transcript;
+      if (onResult) onResult(transcript);
+    }
+  };
+  rec.onerror = () => btnEl.classList.remove('listening');
+  rec.onend = () => btnEl.classList.remove('listening');
+  rec.start();
+}
+
 async function runClaimFlow() {
   if (!state.activeMerchant) return;
   els.submitClaimBtn.disabled = true;
-  els.submitClaimBtn.textContent = 'Running AI + Soundbox Audit...';
+  els.submitClaimBtn.textContent = 'Running MCP + Soundbox Audit...';
 
   try {
     const res = await fetch('/api/claim', {
@@ -615,6 +771,7 @@ async function runClaimFlow() {
       throw new Error(data.error || 'Claim triage failed');
     }
     updateModeBadge(data.mode);
+    appendMcpTrace(data.mcpTrace);
 
     els.claimResultCard.classList.remove('hidden');
     els.claimIdText.textContent = data.claimId;
@@ -660,30 +817,29 @@ async function runAutoTour() {
     state.tourAbort.aborted = true;
     state.tourAbort = null;
     els.autoTourBtn.classList.remove('running');
-    els.autoTourBtn.textContent = '▶ Auto-Tour';
+    els.autoTourBtn.textContent = '▶ Tour';
     return;
   }
 
   const token = { aborted: false };
   state.tourAbort = token;
   els.autoTourBtn.classList.add('running');
-  els.autoTourBtn.textContent = '⏹ Stop Tour';
+  els.autoTourBtn.textContent = '⏹ Stop';
 
   try {
     navigateToPage('prototype');
     els.merchantSelect.value = 'sharma-kirana';
     await selectMerchant('sharma-kirana');
-    switchTab('scan');
+    switchTab('home');
     if (token.aborted) return;
 
-    await sleep(500);
+    await sleep(900);
+    switchTab('scan');
     await runUnderwriteFlow();
     if (token.aborted) return;
 
     await sleep(1100);
-    state.policyActiveMap['sharma-kirana'] = true;
-    renderMerchantHeader(state.activeMerchant);
-    showDynamicIsland('Shield Active • ₹49/wk', 'green', 2600);
+    await activateCurrentMerchantPolicy();
     if (token.aborted) return;
 
     await sleep(1200);
@@ -692,13 +848,13 @@ async function runAutoTour() {
     await loadTruthCard('Cash stolen from drawer?');
     if (token.aborted) return;
 
-    await sleep(1600);
+    await sleep(1500);
     switchTab('claim');
     els.claimAmountInput.value = '3800';
     await runClaimFlow();
     if (token.aborted) return;
 
-    await sleep(1700);
+    await sleep(1600);
     els.merchantSelect.value = 'gupta-dairy';
     await selectMerchant('gupta-dairy');
     switchTab('claim');
@@ -706,7 +862,7 @@ async function runAutoTour() {
   } finally {
     state.tourAbort = null;
     els.autoTourBtn.classList.remove('running');
-    els.autoTourBtn.textContent = '▶ Auto-Tour';
+    els.autoTourBtn.textContent = '▶ Tour';
   }
 }
 
@@ -720,11 +876,31 @@ function renderPipelineStage(stageKey) {
     <h3>${escapeHtml(info.title)}</h3>
     <p style="font-size:12.5px;color:var(--muted);">${escapeHtml(info.summary)}</p>
     <div class="pipe-detail-grid">
-      <div class="pipe-detail-mini"><strong>Inputs</strong>${escapeHtml(info.inputs)}</div>
+      <div class="pipe-detail-mini"><strong>MCP Inputs</strong>${escapeHtml(info.inputs)}</div>
       <div class="pipe-detail-mini"><strong>Core AI Job</strong>${escapeHtml(info.aiJob)}</div>
       <div class="pipe-detail-mini"><strong>If AI Removed</strong>${escapeHtml(info.withoutAi)}</div>
     </div>
   `;
+}
+
+async function loadMcpCatalog() {
+  try {
+    const res = await fetch('/api/mcp/tools');
+    const catalog = await res.json();
+    els.mcpCatalogCount.textContent = `${catalog.tools.length} Tools • ${catalog.resources.length} Resources`;
+    els.mcpRegistryGrid.innerHTML = catalog.tools
+      .map(
+        (t) => `
+        <div class="mcp-tool-card">
+          <span class="mcp-ns">${escapeHtml(t.namespace)}</span>
+          <h4>${escapeHtml(t.name)}</h4>
+          <p>${escapeHtml(t.description)}</p>
+        </div>`
+      )
+      .join('');
+  } catch {
+    // Non-fatal
+  }
 }
 
 function updateEconomicsCalculator() {
@@ -786,6 +962,16 @@ function updatePilotEvaluator() {
   }
 }
 
+function handleImageUpload(inputEl, onDataUrl) {
+  inputEl.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => onDataUrl(reader.result, file.name);
+    reader.readAsDataURL(file);
+  });
+}
+
 function bindEvents() {
   document.querySelectorAll('.nav-pill').forEach((link) => {
     link.addEventListener('click', (e) => {
@@ -805,6 +991,46 @@ function bindEvents() {
 
   document.querySelectorAll('.phone-tab').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll('.insp-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchInspectorTab(btn.dataset.insp));
+  });
+
+  els.homeStartScanBtn.addEventListener('click', () => switchTab('scan'));
+
+  els.phoneModeBtn.addEventListener('click', () => {
+    const enabled = els.workspaceGrid.classList.toggle('mobile-only');
+    els.phoneModeBtn.classList.toggle('active', enabled);
+  });
+
+  els.lanUrlBtn.addEventListener('click', async () => {
+    const wasHidden = els.lanDrawer.classList.contains('hidden');
+    els.lanDrawer.classList.toggle('hidden');
+    if (wasHidden) {
+      const res = await fetch('/api/network');
+      const net = await res.json();
+      els.lanUrlText.textContent = net.mobileUrls?.[0] || net.localUrl;
+    }
+  });
+
+  els.copyLanBtn.addEventListener('click', async () => {
+    const url = els.lanUrlText.textContent.trim();
+    if (navigator.clipboard && url) {
+      await navigator.clipboard.writeText(url);
+      els.copyLanBtn.textContent = 'Copied!';
+      setTimeout(() => {
+        els.copyLanBtn.textContent = 'Copy URL';
+      }, 1500);
+    }
+  });
+
+  els.mobileMcpPill.addEventListener('click', () => {
+    els.mobileMcpModal.classList.remove('hidden');
+  });
+
+  els.closeMobileMcpBtn.addEventListener('click', () => {
+    els.mobileMcpModal.classList.add('hidden');
   });
 
   els.autoTourBtn.addEventListener('click', runAutoTour);
@@ -845,29 +1071,19 @@ function bindEvents() {
     });
   });
 
-  els.shopFileInput.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    state.shopHint = file.name;
+  const onShopImageReady = (dataUrl, fileName) => {
+    state.shopHint = fileName;
     highlightShopSampleBtn('');
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      state.shopImageDataUrl = reader.result;
-      els.shopPreviewImg.src = reader.result;
-      els.shopSampleTag.textContent = file.name;
-      runUnderwriteFlow();
-    };
-    reader.readAsDataURL(file);
-  });
+    state.shopImageDataUrl = dataUrl;
+    els.shopPreviewImg.src = dataUrl;
+    els.shopSampleTag.textContent = fileName;
+    runUnderwriteFlow();
+  };
+  handleImageUpload(els.shopFileInput, onShopImageReady);
+  handleImageUpload(els.shopCameraInput, onShopImageReady);
 
   els.runScanBtn.addEventListener('click', runUnderwriteFlow);
-
-  els.activatePolicyBtn.addEventListener('click', () => {
-    if (!state.activeMerchant) return;
-    state.policyActiveMap[state.activeMerchant.id] = true;
-    renderMerchantHeader(state.activeMerchant);
-    showDynamicIsland(`Shield Active • ₹${state.activeMerchant.baselineScan.weeklyPremium}/wk`, 'green', 3400);
-  });
+  els.activatePolicyBtn.addEventListener('click', activateCurrentMerchantPolicy);
 
   els.triggerStormBtn.addEventListener('click', () => {
     if (!state.activeMerchant) return;
@@ -900,13 +1116,10 @@ function bindEvents() {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   });
 
-  els.stormQuickActivateBtn.addEventListener('click', () => {
-    if (!state.activeMerchant) return;
+  els.stormQuickActivateBtn.addEventListener('click', async () => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    state.policyActiveMap[state.activeMerchant.id] = true;
-    renderMerchantHeader(state.activeMerchant);
     els.stormNudgeBanner.classList.add('hidden');
-    showDynamicIsland(`Shield Active • ₹${state.activeMerchant.baselineScan.weeklyPremium}/wk`, 'green', 3400);
+    await activateCurrentMerchantPolicy();
   });
 
   els.removeAiToggle.addEventListener('change', (e) => {
@@ -925,7 +1138,7 @@ function bindEvents() {
     } else {
       els.breakdownPlaceholder.classList.remove('hidden');
       els.latencyBadge.textContent = 'Ready';
-      els.engineStatusSub.textContent = 'AI restored: Tap "Scan Shop" on the phone to run Vision AI.';
+      els.engineStatusSub.textContent = 'AI restored: Tap "Scan Shop" on the phone to invoke MCP tools.';
       els.runScanBtn.disabled = false;
       els.runScanBtn.textContent = 'Scan Shop & Generate Quote';
       showDynamicIsland('AI Engine Restored', 'green', 2400);
@@ -941,6 +1154,9 @@ function bindEvents() {
   });
 
   els.speakBtn.addEventListener('click', speakTruthCard);
+  els.qaMicBtn.addEventListener('click', () => {
+    listenWithVoiceMic(els.questionInput, els.qaMicBtn, (q) => loadTruthCard(q));
+  });
 
   document.querySelectorAll('.q-chip').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -961,16 +1177,16 @@ function bindEvents() {
     });
   });
 
-  els.claimFileInput.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    state.claimScenarioHint = file.name;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      state.claimImageDataUrl = reader.result;
-      els.claimPreviewImg.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+  const onClaimImageReady = (dataUrl, fileName) => {
+    state.claimScenarioHint = fileName;
+    state.claimImageDataUrl = dataUrl;
+    els.claimPreviewImg.src = dataUrl;
+  };
+  handleImageUpload(els.claimFileInput, onClaimImageReady);
+  handleImageUpload(els.claimCameraInput, onClaimImageReady);
+
+  els.claimMicBtn.addEventListener('click', () => {
+    listenWithVoiceMic(els.claimDescInput, els.claimMicBtn);
   });
 
   document.querySelectorAll('[data-amt]').forEach((btn) => {
@@ -999,6 +1215,7 @@ async function init() {
   renderPipelineStage('ingest');
   updateEconomicsCalculator();
   updatePilotEvaluator();
+  loadMcpCatalog();
 
   const initialPage = ROUTE_TO_PAGE[window.location.pathname] || 'prototype';
   navigateToPage(initialPage, false);

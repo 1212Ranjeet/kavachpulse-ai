@@ -1,9 +1,11 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MERCHANTS } from './data/merchants.js';
-import { runUnderwriting, explainPolicy, triageClaim } from './engine/underwriting.js';
+import { runUnderwriting, activatePolicy, explainPolicy, triageClaim } from './engine/underwriting.js';
+import { getMcpCatalog } from './mcp/mcp-client.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,6 +44,24 @@ async function loadDotEnv() {
   } catch {
     // .env is optional
   }
+}
+
+function getLanAddresses(port) {
+  const urls = [];
+  try {
+    const nets = os.networkInterfaces();
+    for (const entries of Object.values(nets)) {
+      if (!entries) continue;
+      for (const info of entries) {
+        if (info.family === 'IPv4' && !info.internal) {
+          urls.push(`http://${info.address}:${port}`);
+        }
+      }
+    }
+  } catch {
+    // Some sandboxed environments restrict interface enumeration
+  }
+  return urls;
 }
 
 function sendJson(res, status, data) {
@@ -110,12 +130,26 @@ export async function requestHandler(req, res) {
       return sendJson(res, 200, {
         status: 'ok',
         service: 'kavachpulse-ai',
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY)
+        geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+        mcpEnabled: true
       });
     }
 
     if (req.method === 'GET' && urlPath === '/api/merchants') {
       return sendJson(res, 200, { merchants: MERCHANTS });
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/mcp/tools') {
+      return sendJson(res, 200, getMcpCatalog());
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/network') {
+      const port = Number(process.env.PORT) || 3000;
+      const lanUrls = getLanAddresses(port);
+      return sendJson(res, 200, {
+        localUrl: `http://127.0.0.1:${port}`,
+        mobileUrls: lanUrls
+      });
     }
 
     if (req.method === 'POST' && urlPath === '/api/underwrite') {
@@ -126,6 +160,16 @@ export async function requestHandler(req, res) {
         customNote: body.customNote,
         shopHint: body.shopHint,
         apiKey: headerApiKey
+      });
+      return sendJson(res, 200, result);
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/activate') {
+      const body = await readJsonBody(req);
+      const result = await activatePolicy({
+        merchantId: body.merchantId,
+        weeklyPremium: body.weeklyPremium,
+        sumInsured: body.sumInsured
       });
       return sendJson(res, 200, result);
     }
@@ -172,8 +216,12 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isMain) {
   await loadDotEnv();
   const port = Number(process.env.PORT) || 3000;
+  const host = process.env.HOST || '0.0.0.0';
   const server = createAppServer();
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`Paytm KavachPulse AI running at http://127.0.0.1:${port}`);
+  server.listen(port, host, () => {
+    console.log(`Paytm KavachPulse AI running locally at http://127.0.0.1:${port}`);
+    for (const url of getLanAddresses(port)) {
+      console.log(`Open on your phone (same Wi-Fi): ${url}`);
+    }
   });
 }
