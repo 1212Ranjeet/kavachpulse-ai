@@ -290,19 +290,25 @@ function switchTab(tabName) {
 
 function renderLiveTxFeed(merchant) {
   const txns = [
-    { who: 'UPI • Ramesh Kumar', time: '2 mins ago • Soundbox announced', amt: 180 },
-    { who: 'UPI • Anjali Verma', time: '9 mins ago • Soundbox announced', amt: 65 },
-    { who: 'UPI • Sunil Sharma', time: '24 mins ago • Soundbox announced', amt: 420 }
+    { initials: 'RK', tone: 'tone-a', who: 'Ramesh Kumar', time: 'UPI • Soundbox • 2 mins ago', amt: 180 },
+    { initials: 'AV', tone: 'tone-b', who: 'Anjali Verma', time: 'UPI • Soundbox • 9 mins ago', amt: 65 },
+    { initials: 'SS', tone: 'tone-c', who: 'Sunil Sharma', time: 'UPI • Soundbox • 24 mins ago', amt: 420 }
   ];
   els.liveTxFeed.innerHTML = txns
     .map(
       (t) => `
       <div class="tx-row">
-        <div>
-          <strong>${escapeHtml(t.who)}</strong>
-          <span>${escapeHtml(t.time)}</span>
+        <div class="tx-left">
+          <span class="tx-avatar ${t.tone}" aria-hidden="true">${escapeHtml(t.initials)}</span>
+          <div>
+            <strong>${escapeHtml(t.who)}</strong>
+            <span>${escapeHtml(t.time)}</span>
+          </div>
         </div>
-        <strong>+${formatInr(t.amt)}</strong>
+        <div class="tx-right">
+          <strong class="tx-amt">+${formatInr(t.amt)}</strong>
+          <small class="tx-settled">Received</small>
+        </div>
       </div>`
     )
     .join('');
@@ -844,6 +850,18 @@ function bindEvents() {
   });
 
   els.homeStartScanBtn.addEventListener('click', () => switchTab('scan'));
+
+  document.querySelectorAll('[data-quick-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.quickTab));
+  });
+
+  const homeSoundboxBtn = document.getElementById('homeSoundboxBtn');
+  if (homeSoundboxBtn) {
+    homeSoundboxBtn.addEventListener('click', () => {
+      switchTab('truth');
+      speakTruthCard();
+    });
+  }
 
   els.phoneModeBtn.addEventListener('click', () => {
     const enabled = els.workspaceGrid.classList.toggle('mobile-only');

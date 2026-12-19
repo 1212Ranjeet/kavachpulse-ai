@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Paytm KavachPulse AI — Smart Merchant Protection</title>
-  <link rel="stylesheet" href="/styles.css?v=13" />
+  <link rel="stylesheet" href="/styles.css?v=14" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">
-        <span class="paytm-word">Paytm</span>
+        <span class="paytm-word"><span class="pay-part">Pay</span><span class="tm-part">tm</span></span>
         <span class="pulse-badge">AI</span>
       </div>
       <div>
@@ -103,25 +103,37 @@
                 </div>
               </div>
 
-              <div class="phone-header-top">
-                <div>
-                  <div id="phoneMerchantName" class="merchant-title">Sharma Kirana</div>
-                  <div id="phoneMerchantMeta" class="merchant-meta">
-                    <span class="live-pulse-dot"></span>
-                    <span id="phoneMerchantMetaText">Sector 14, Gurugram • Soundbox Online</span>
-                  </div>
+              <div class="phone-app-bar">
+                <div class="paytm-biz-badge">
+                  <span class="paytm-word-sm"><span class="pay-part">Pay</span><span class="tm-part">tm</span></span>
+                  <span class="biz-sub">for Business</span>
                 </div>
                 <div id="shieldStatusPill" class="shield-pill inactive">Uninsured</div>
               </div>
 
+              <div class="phone-header-top">
+                <div class="merchant-id-row">
+                  <div class="merchant-avatar" aria-hidden="true">🏪</div>
+                  <div>
+                    <div id="phoneMerchantName" class="merchant-title">Sharma Kirana</div>
+                    <div id="phoneMerchantMeta" class="merchant-meta">
+                      <span class="live-pulse-dot"></span>
+                      <span id="phoneMerchantMetaText">Sector 14, Gurugram • Soundbox Online</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div class="settlement-banner">
-                <div>
+                <div class="sb-left">
                   <span class="label">Today's QR Collections</span>
-                  <strong id="todayCollection">₹5,120</strong>
-                  <span id="todayTxns" class="txns">38 txns</span>
+                  <div class="sb-amt-row">
+                    <strong id="todayCollection">₹5,120</strong>
+                    <span id="todayTxns" class="txns">38 txns</span>
+                  </div>
                 </div>
                 <div class="banner-right">
-                  <span class="label">KavachPulse</span>
+                  <span class="label">Kavach Shield</span>
                   <strong id="weeklyQuotePill">₹49 / wk</strong>
                 </div>
               </div>
@@ -141,16 +153,65 @@
 
               <!-- TAB 0: END-USER PAYTM HOME -->
               <div id="tab-home" class="tab-panel active">
+                <div class="ios-card paytm-quick-card">
+                  <div class="quick-grid-head">
+                    <strong>Paytm Shop Services</strong>
+                    <span class="quick-sub">1-Tap Actions</span>
+                  </div>
+                  <div class="paytm-quick-grid">
+                    <button class="quick-tile" data-quick-tab="scan" type="button">
+                      <span class="qt-icon qt-cyan" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                          <rect x="7" y="8" width="10" height="8" rx="2"/><circle cx="12" cy="12" r="1.5"/>
+                        </svg>
+                      </span>
+                      <small>Scan Shop</small>
+                    </button>
+                    <button class="quick-tile" data-quick-tab="truth" type="button">
+                      <span class="qt-icon qt-navy" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                          <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                      </span>
+                      <small>Kavach Card</small>
+                    </button>
+                    <button class="quick-tile" data-quick-tab="claim" type="button">
+                      <span class="qt-icon qt-amber" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                        </svg>
+                      </span>
+                      <small>Instant Claim</small>
+                    </button>
+                    <button id="homeSoundboxBtn" class="quick-tile" type="button">
+                      <span class="qt-icon qt-green" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                        </svg>
+                      </span>
+                      <small>Soundbox</small>
+                    </button>
+                  </div>
+                </div>
+
                 <div class="ios-card home-hero-card">
                   <div class="home-hero-top">
                     <div>
-                      <span class="tag-free">Paytm Shop Protection</span>
+                      <span class="tag-free">Paytm Shop Protection • ₹49/wk</span>
                       <h3>Protect your shop before monsoon hits</h3>
                     </div>
-                    <span class="hero-shield-icon" aria-hidden="true">🛡️</span>
+                    <div class="hero-shield-badge" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                      </svg>
+                    </div>
                   </div>
-                  <p class="helper" style="margin-bottom:8px;">
-                    Take 1 quick shop photo. Zero paperwork. Starts at just <strong>₹49/week</strong> from daily QR sales.
+                  <p class="helper" style="margin-bottom:9px;">
+                    Take 1 quick shop photo. Zero paperwork. Deducted automatically at <strong>₹49/week</strong> from daily QR sales.
                   </p>
                   <button id="homeStartScanBtn" class="btn-paytm" type="button">
                     Scan My Shop in 60 Seconds →
@@ -159,7 +220,7 @@
 
                 <div class="ios-card">
                   <div class="block-head">
-                    <strong>Live Soundbox Payments</strong>
+                    <strong>Recent Soundbox Payments</strong>
                     <span class="live-tag">● Live</span>
                   </div>
                   <div id="liveTxFeed" class="tx-feed-list"></div>
@@ -177,6 +238,7 @@
 
                   <div class="image-preview-wrap">
                     <img id="shopPreviewImg" src="/samples/kirana-shop.png" alt="Shop preview" />
+                    <div class="vf-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                     <div id="scanBeam" class="scan-beam hidden"></div>
                     <span id="shopSampleTag" class="img-tag">Sample Shop Photo</span>
                   </div>
@@ -225,7 +287,13 @@
               <div id="tab-truth" class="tab-panel">
                 <div id="kavachWalletCard" class="kavach-card inactive">
                   <div class="kc-top">
-                    <span>Paytm Kavach Card</span>
+                    <span class="kc-brand">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                      </svg>
+                      Paytm Kavach Card
+                    </span>
                     <strong id="kcStatusBadge">Preview (Not Active)</strong>
                   </div>
                   <div class="kc-main">
@@ -350,16 +418,38 @@
             <!-- BOTTOM NATIVE APP BAR -->
             <nav class="phone-bottom-nav" aria-label="Phone app tabs">
               <button class="phone-tab active" data-tab="home" type="button">
-                <span>🏠</span><small>Home</small>
+                <span class="nav-ico" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+                  </svg>
+                </span>
+                <small>Home</small>
               </button>
               <button class="phone-tab" data-tab="scan" type="button">
-                <span>📷</span><small>Scan</small>
+                <span class="nav-ico" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                    <rect x="7" y="8" width="10" height="8" rx="2"/><circle cx="12" cy="12" r="1.5"/>
+                  </svg>
+                </span>
+                <small>Scan</small>
               </button>
               <button class="phone-tab" data-tab="truth" type="button">
-                <span>🛡️</span><small>Card</small>
+                <span class="nav-ico" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                  </svg>
+                </span>
+                <small>Card</small>
               </button>
               <button class="phone-tab" data-tab="claim" type="button">
-                <span>⚡</span><small>Claim</small>
+                <span class="nav-ico" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                  </svg>
+                </span>
+                <small>Claim</small>
               </button>
             </nav>
           </div>
@@ -780,6 +870,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=13"></script>
+  <script src="/app.js?v=14"></script>
 </body>
 </html>
