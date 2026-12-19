@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Paytm KavachPulse AI — Mobile-First MCP Prototype</title>
-  <link rel="stylesheet" href="/styles.css?v=12" />
+  <title>Paytm KavachPulse AI — Smart Merchant Protection</title>
+  <link rel="stylesheet" href="/styles.css?v=13" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">
         <span class="paytm-word">Paytm</span>
-        <span class="pulse-badge">MCP</span>
+        <span class="pulse-badge">AI</span>
       </div>
       <div>
         <h1>KavachPulse <span class="cyan-text">AI</span></h1>
-        <p class="subtitle">Mobile-First End-User App • MCP Orchestrated</p>
+        <p class="subtitle">Insurance: From Afterthought to Default</p>
       </div>
     </div>
 
@@ -24,7 +24,7 @@
         <span class="nav-num">01</span> Live Demo
       </a>
       <a href="/architecture" class="nav-pill" data-page="architecture">
-        <span class="nav-num">02</span> MCP &amp; AI Econ
+        <span class="nav-num">02</span> Economics
       </a>
       <a href="/compliance" class="nav-pill" data-page="compliance">
         <span class="nav-num">03</span> IRDAI &amp; DPDP
@@ -39,21 +39,8 @@
         <select id="merchantSelect" aria-label="Merchant Scenario"></select>
       </label>
 
-      <button id="phoneModeBtn" class="btn-outline-pill" type="button" title="Toggle clean Mobile-Only End-User View">
+      <button id="phoneModeBtn" class="btn-outline-pill" type="button" title="Focus on Mobile App View">
         📱 Mobile View
-      </button>
-
-      <button id="lanUrlBtn" class="btn-outline-pill" type="button" title="Open directly on your physical phone">
-        📲 Open on Phone
-      </button>
-
-      <div id="modeBadge" class="mode-badge sim">
-        <span class="mode-dot"></span>
-        <span id="modeBadgeText">MCP Local</span>
-      </div>
-
-      <button id="autoTourBtn" class="btn-tour" type="button" title="Run guided end-to-end demo">
-        ▶ Tour
       </button>
 
       <button id="keyToggleBtn" class="btn-icon" type="button" title="Configure Gemini API Key">
@@ -66,30 +53,21 @@
 
   <section id="keyDrawer" class="key-drawer hidden">
     <div class="key-drawer-inner">
-      <label for="geminiKeyInput"><strong>Live Gemini Multimodal API Key</strong> (browser session only):</label>
-      <input id="geminiKeyInput" type="password" placeholder="AIza... (leave empty for local MCP simulation)" />
+      <label for="geminiKeyInput"><strong>Gemini API Key (Optional):</strong></label>
+      <input id="geminiKeyInput" type="password" placeholder="Paste Gemini key for live photo analysis" />
       <button id="saveKeyBtn" class="btn-primary-sm" type="button">Apply</button>
       <button id="clearKeyBtn" class="btn-ghost-sm" type="button">Clear</button>
-    </div>
-  </section>
-
-  <section id="lanDrawer" class="key-drawer hidden">
-    <div class="key-drawer-inner">
-      <strong>📲 Open This Prototype on Your Real Phone (Same Wi-Fi):</strong>
-      <span id="lanUrlText" class="lan-url-pill">Detecting Wi-Fi URL...</span>
-      <button id="copyLanBtn" class="btn-primary-sm" type="button">Copy URL</button>
-      <span style="color:var(--muted);font-size:12px;">Supports real phone camera (`capture="environment"`), mic voice input, and full-screen mobile UI.</span>
     </div>
   </section>
 
   <!-- ==================== PAGE 1: LIVE PROTOTYPE ==================== -->
   <div id="page-prototype" class="app-page active">
     <main id="workspaceGrid" class="workspace">
-      <!-- LEFT: END-USER MOBILE APP (iPHONE 17 SHELL ON DESKTOP, FULL-BLEED ON PHONES) -->
+      <!-- LEFT: END-USER MOBILE APP -->
       <section class="phone-column">
         <div class="column-label">
           <span class="dot pulse"></span>
-          <span>End-User Mobile App — Paytm for Business</span>
+          <span>Paytm for Business — Merchant App</span>
         </div>
 
         <div class="iphone-shell">
@@ -106,7 +84,7 @@
                 <div id="dynamicIsland" class="dynamic-island" aria-hidden="true">
                   <span class="di-sensor"></span>
                   <span id="diLiveDot" class="di-live-dot hidden"></span>
-                  <span id="diLiveText" class="di-live-text hidden">MCP Running...</span>
+                  <span id="diLiveText" class="di-live-text hidden">Scanning...</span>
                   <span class="di-camera"></span>
                 </div>
                 <div class="ios-status-icons" aria-hidden="true">
@@ -133,12 +111,7 @@
                     <span id="phoneMerchantMetaText">Sector 14, Gurugram • Soundbox Online</span>
                   </div>
                 </div>
-                <div class="header-right-pills">
-                  <button id="mobileMcpPill" class="mcp-chip-btn" type="button" title="Inspect live MCP tool calls">
-                    MCP • <span id="mobileMcpCount">0</span>
-                  </button>
-                  <div id="shieldStatusPill" class="shield-pill inactive">Uninsured</div>
-                </div>
+                <div id="shieldStatusPill" class="shield-pill inactive">Uninsured</div>
               </div>
 
               <div class="settlement-banner">
@@ -171,13 +144,13 @@
                 <div class="ios-card home-hero-card">
                   <div class="home-hero-top">
                     <div>
-                      <span class="tag-free">Paytm Soundbox Protection</span>
+                      <span class="tag-free">Paytm Shop Protection</span>
                       <h3>Protect your shop before monsoon hits</h3>
                     </div>
                     <span class="hero-shield-icon" aria-hidden="true">🛡️</span>
                   </div>
                   <p class="helper" style="margin-bottom:8px;">
-                    Take 1 quick shop photo. Zero agent visits. Starts at just <strong>₹49/week</strong> from daily QR sales.
+                    Take 1 quick shop photo. Zero paperwork. Starts at just <strong>₹49/week</strong> from daily QR sales.
                   </p>
                   <button id="homeStartScanBtn" class="btn-paytm" type="button">
                     Scan My Shop in 60 Seconds →
@@ -186,8 +159,8 @@
 
                 <div class="ios-card">
                   <div class="block-head">
-                    <strong>Live Soundbox UPI Feed</strong>
-                    <span class="live-tag">● Live Sync</span>
+                    <strong>Live Soundbox Payments</strong>
+                    <span class="live-tag">● Live</span>
                   </div>
                   <div id="liveTxFeed" class="tx-feed-list"></div>
                 </div>
@@ -200,7 +173,7 @@
                     <strong>60-Sec AI Shop Scan</strong>
                     <span class="tag-free">₹0 Field Survey</span>
                   </div>
-                  <p class="helper">Use your phone camera or pick a sample shop. MCP fetches KYC + weather + Soundbox pulse.</p>
+                  <p class="helper">Take a shop photo or pick a sample. AI calculates stock cover and weekly price instantly.</p>
 
                   <div class="image-preview-wrap">
                     <img id="shopPreviewImg" src="/samples/kirana-shop.png" alt="Shop preview" />
@@ -244,7 +217,7 @@
                     1-Tap Activate via Weekly Settlement
                   </button>
                   <div id="activationReceipt" class="activation-receipt hidden"></div>
-                  <p class="micro-consent">Explicit DPDP Sec. 6 consent • PIBPL partner insurer (Sec. 64VB)</p>
+                  <p class="micro-consent">Explicit DPDP consent • Underwritten by PIBPL partner insurer</p>
                 </div>
               </div>
 
@@ -261,7 +234,7 @@
                       <strong id="kcPolicyNo">Activate in Scan Tab</strong>
                     </div>
                     <div style="text-align:right;">
-                      <small>Weekly Sec. 64VB</small>
+                      <small>Weekly Cover</small>
                       <strong id="kcCoverVal">₹49 / wk</strong>
                     </div>
                   </div>
@@ -294,7 +267,7 @@
                 </div>
 
                 <div class="ios-card">
-                  <strong style="font-size:12.5px;">Ask Honest Policy Question</strong>
+                  <strong style="font-size:12.5px;">Ask Policy Question</strong>
                   <div class="quick-qs">
                     <button class="q-chip" data-q="Cash stolen from drawer?" type="button">Cash stolen?</button>
                     <button class="q-chip" data-q="Freezer power surge?" type="button">Freezer surge?</button>
@@ -313,7 +286,7 @@
               <div id="tab-claim" class="tab-panel">
                 <div class="ios-card">
                   <div class="block-head">
-                    <strong>10-Sec Multimodal Claim</strong>
+                    <strong>10-Sec Instant Claim</strong>
                     <span class="tag-cap">Auto-Cap ≤ ₹5,000</span>
                   </div>
 
@@ -353,7 +326,7 @@
                   </div>
 
                   <button id="submitClaimBtn" class="btn-paytm" type="button">
-                    Submit &amp; Run AI Triage
+                    Submit &amp; Verify Claim
                   </button>
                 </div>
 
@@ -389,24 +362,15 @@
                 <span>⚡</span><small>Claim</small>
               </button>
             </nav>
-
-            <!-- SLIDE-UP MCP INSPECTOR MODAL INSIDE PHONE (FOR MOBILE VIEW) -->
-            <div id="mobileMcpModal" class="mobile-mcp-sheet hidden">
-              <div class="sheet-head">
-                <strong>MCP JSON-RPC 2.0 Trace</strong>
-                <button id="closeMobileMcpBtn" class="storm-close" type="button">×</button>
-              </div>
-              <div id="mobileMcpList" class="sheet-body"></div>
-            </div>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT: STUDIO BENTO JUDGE & MCP ENGINE CONSOLE -->
+      <!-- RIGHT: CLEAN BUSINESS & RISK SUMMARY -->
       <section id="inspectorColumn" class="inspector-column">
         <div class="column-label">
           <span class="dot cyan pulse"></span>
-          <span>Developer &amp; Judge Console — MCP Protocol Trace, Soundbox Telemetry &amp; Compliance</span>
+          <span>Live Risk, Soundbox &amp; Compliance Summary</span>
         </div>
 
         <div id="soundboxLiveBanner" class="soundbox-nudge-box hidden"></div>
@@ -416,7 +380,7 @@
             <div class="panel-head">
               <div>
                 <h2>1. Soundbox &amp; Weather Pulse</h2>
-                <p id="weatherSummary" class="panel-sub">Loading IMD hyperlocal feed...</p>
+                <p id="weatherSummary" class="panel-sub">Loading hyperlocal feed...</p>
               </div>
               <div class="panel-head-actions">
                 <button id="triggerStormBtn" class="btn-storm-trigger" type="button">⚡ Storm Nudge</button>
@@ -430,11 +394,11 @@
           <div class="panel-card bento-card">
             <div class="panel-head">
               <div>
-                <h2>2. AI Engine &amp; Risk Gauge</h2>
-                <p id="engineStatusSub" class="panel-sub">Tap "Scan Shop" on the phone to invoke MCP tools.</p>
+                <h2>2. AI Underwriting &amp; Risk Gauge</h2>
+                <p id="engineStatusSub" class="panel-sub">Tap "Scan Shop" on the phone to size cover.</p>
               </div>
               <div class="panel-head-actions">
-                <label class="ai-kill-toggle" title="Test Paytm rule: Remove AI and idea breaks">
+                <label class="ai-kill-toggle" title="Test what happens if AI is removed">
                   <input id="removeAiToggle" type="checkbox" />
                   <span>Remove AI</span>
                 </label>
@@ -489,45 +453,25 @@
           </div>
         </div>
 
-        <!-- MIDDLE INSPECTOR WITH LIVE MCP TRACE TAB -->
         <div id="liveBreakdownPanel" class="panel-card compact-panel">
-          <div class="inspector-switch-head">
-            <div class="inspector-tabs">
-              <button class="insp-tab active" data-insp="audit" type="button">AI Asset / Claim Audit</button>
-              <button class="insp-tab" data-insp="mcp" type="button">
-                MCP Protocol Trace <span id="desktopMcpBadge" class="mcp-count-pill">0</span>
-              </button>
-            </div>
-            <span class="panel-sub">JSON-RPC 2.0 • 3 Scoped MCP Servers</span>
+          <div id="breakdownPlaceholder" class="breakdown-idle">
+            <span>👁️ <strong>Live Inspection:</strong> Scan a shop or submit a claim on the phone to see detected shop assets or instant claim checks.</span>
           </div>
-
-          <div id="inspAuditPane">
-            <div id="breakdownPlaceholder" class="breakdown-idle">
-              <span>👁️ <strong>Live AI &amp; MCP Inspector:</strong> Run <strong>Scan Shop</strong>, <strong>1-Tap Activate</strong>, or <strong>Submit Claim</strong> on the phone to see live asset confidence bars and MCP tool execution.</span>
-            </div>
-            <div id="assetTableWrap" class="asset-list hidden"></div>
-            <div id="claimAuditWrap" class="audit-list hidden"></div>
-          </div>
-
-          <div id="inspMcpPane" class="hidden">
-            <div id="desktopMcpTraceList" class="mcp-trace-list">
-              <div class="breakdown-idle">No MCP calls executed yet—tap Scan Shop or Submit Claim on the phone.</div>
-            </div>
-          </div>
+          <div id="assetTableWrap" class="asset-list hidden"></div>
+          <div id="claimAuditWrap" class="audit-list hidden"></div>
         </div>
 
-        <!-- BOTTOM COMPACT REGULATORY & DPDP STRIP -->
         <div class="panel-card compact-panel">
           <div class="panel-head tight">
             <div>
               <h2>3. IRDAI (PIBPL) &amp; DPDP Act 2023 Data Boundary</h2>
-              <p class="panel-sub">Enforced inside <code>paytm-merchant-mcp</code> tool schemas — raw customer PII never enters LLM context</p>
+              <p class="panel-sub">Broker: Paytm Insurance Broking Pvt. Ltd. (IRDA/DB 795/19) — Zero balance-sheet risk on Paytm</p>
             </div>
             <span class="consent-pill">DPDP Sec. 6 Opt-In</span>
           </div>
           <div class="dpdp-split">
             <div class="dpdp-box safe">
-              <h3>Kept Strictly Inside Paytm Vault</h3>
+              <h3>Kept Strictly Inside Paytm</h3>
               <ul id="dpdpInsideList">
                 <li>Raw customer UPI VPA &amp; payer phone numbers</li>
                 <li>Individual item-level billing &amp; daily ledger</li>
@@ -546,14 +490,14 @@
     </main>
   </div>
 
-  <!-- ==================== PAGE 2: MCP ARCHITECTURE & AI ECONOMICS ==================== -->
+  <!-- ==================== PAGE 2: AI ECONOMICS ==================== -->
   <div id="page-architecture" class="app-page">
     <div class="page-shell">
       <div class="hero-strip">
         <div>
-          <span class="hero-tag">MCP + Core AI Architecture</span>
-          <h2>Model Context Protocol Isolates Paytm PII While Making ₹49/Week Viable</h2>
-          <p>Instead of raw DB prompts, our AI Agent invokes 3 scoped JSON-RPC 2.0 MCP servers (<code>paytm-merchant-mcp</code>, <code>weather-risk-mcp</code>, <code>insurer-pibpl-mcp</code>) to underwrite and settle claims without field surveyors.</p>
+          <span class="hero-tag">Core AI Advantage</span>
+          <h2>Remove AI, and ₹49/Week Merchant Insurance Collapses Economically</h2>
+          <p>Traditional insurers spend ₹1,500+ on field surveys and ₹600+ on manual claim adjusters. KavachPulse AI replaces fixed overhead with instant photo underwriting and Soundbox claim checks.</p>
         </div>
         <button class="btn-cta" data-goto="prototype" type="button">Try Live Demo →</button>
       </div>
@@ -561,51 +505,39 @@
       <section class="panel-card">
         <div class="panel-head">
           <div>
-            <h2>Interactive End-to-End AI &amp; MCP Pipeline</h2>
-            <p class="panel-sub">Click any stage below to inspect live MCP tools, latency, and what breaks if AI is removed.</p>
+            <h2>End-to-End Customer &amp; AI Flow</h2>
+            <p class="panel-sub">Click any stage below to see inputs, core AI job, and what breaks without AI.</p>
           </div>
-          <span class="latency-pill">Click Stage to Inspect</span>
+          <span class="latency-pill">Click Stage</span>
         </div>
 
         <div class="pipeline-diagram">
           <button class="pipe-node active" data-pipe="ingest" type="button">
-            <span class="pipe-step">Stage 01 • MCP Vault</span>
+            <span class="pipe-step">Stage 01</span>
             <strong>Shop Scan + Soundbox</strong>
-            <small>paytm-merchant-mcp</small>
+            <small>Photos + 30d QR stability</small>
           </button>
           <div class="pipe-flow" aria-hidden="true"><span class="flow-dot"></span></div>
           <button class="pipe-node" data-pipe="vision" type="button">
-            <span class="pipe-step">Stage 02 • Vision + Risk</span>
-            <strong>Vision AI Underwriter</strong>
-            <small>weather-risk-mcp</small>
+            <span class="pipe-step">Stage 02</span>
+            <strong>Vision AI Pricing</strong>
+            <small>Stock + chiller + weather</small>
           </button>
           <div class="pipe-flow" aria-hidden="true"><span class="flow-dot d2"></span></div>
           <button class="pipe-node" data-pipe="voice" type="button">
-            <span class="pipe-step">Stage 03 • Soundbox</span>
+            <span class="pipe-step">Stage 03</span>
             <strong>Vernacular Truth Card</strong>
-            <small>Hindi/English voice + mic</small>
+            <small>English/Hindi voice + mic</small>
           </button>
           <div class="pipe-flow" aria-hidden="true"><span class="flow-dot d3"></span></div>
           <button class="pipe-node" data-pipe="claims" type="button">
-            <span class="pipe-step">Stage 04 • PIBPL MCP</span>
-            <strong>Anomaly Claim Triage</strong>
-            <small>insurer-pibpl-mcp</small>
+            <span class="pipe-step">Stage 04</span>
+            <strong>Instant Claim Audit</strong>
+            <small>Photo + QR drop verification</small>
           </button>
         </div>
 
         <div id="pipeDetailCard" class="pipe-detail-box"></div>
-      </section>
-
-      <!-- LIVE MCP REGISTRY LOADED FROM /api/mcp/tools -->
-      <section class="panel-card">
-        <div class="panel-head">
-          <div>
-            <h2>Live MCP Tool Registry (<code>node src/mcp/paytm-mcp-server.js</code>)</h2>
-            <p class="panel-sub">Fetched dynamically from <code>GET /api/mcp/tools</code> — supports both in-process JSON-RPC and real <code>stdio</code> transport.</p>
-          </div>
-          <span id="mcpCatalogCount" class="sev-pill">6 Tools • 2 Resources</span>
-        </div>
-        <div id="mcpRegistryGrid" class="mcp-registry-grid"></div>
       </section>
 
       <section class="panel-card">
@@ -682,7 +614,7 @@
         <div>
           <span class="hero-tag">Regulatory Realism</span>
           <h2>Built for IRDAI, Section 64VB &amp; DPDP Act 2023 From Day One</h2>
-          <p>Zero balance-sheet underwriting risk on Paytm. Distributed via Paytm Insurance Broking Pvt. Ltd. (PIBPL) with pre-paid weekly tranches and MCP-enforced data minimization.</p>
+          <p>Zero balance-sheet underwriting risk on Paytm. Distributed via Paytm Insurance Broking Pvt. Ltd. (PIBPL) with pre-paid weekly tranches and strict merchant data minimization.</p>
         </div>
         <button class="btn-cta" data-goto="pilot" type="button">View 45-Day Pilot →</button>
       </div>
@@ -697,21 +629,21 @@
         <article class="panel-card">
           <span class="reg-badge">Insurance Act Sec. 64VB</span>
           <h3>Pre-Paid Weekly Micro-Tranches</h3>
-          <p>Risk cannot attach before premium receipt. Every ₹49 deduction via <code>paytm_debit_sec64vb_tranche</code> funds the next 7 days forward—eliminating credit-premium compliance breaks.</p>
+          <p>Risk cannot attach before premium receipt. Every ₹49 deduction via <strong>UPI Autopay or Sunday settlement holdback</strong> funds the next 7 days forward—eliminating credit-premium compliance breaks.</p>
         </article>
 
         <article class="panel-card">
           <span class="reg-badge">DPDP Act 2023 Sec. 6</span>
-          <h3>MCP Schema Vault Isolation</h3>
-          <p>Merchants grant explicit opt-in before shop scanning. Raw customer UPI VPAs and line-item ledgers never leave Paytm; MCP tools expose only risk bands &amp; tokenized KYC.</p>
+          <h3>Vernacular Consent &amp; Vault Split</h3>
+          <p>Merchants grant explicit opt-in before shop scanning. Raw customer UPI VPAs and line-item ledgers never leave Paytm; insurers receive only risk bands &amp; tokenized KYC.</p>
         </article>
       </div>
 
       <section class="panel-card">
         <div class="panel-head">
           <div>
-            <h2>Interactive DPDP Act Privacy Firewall Simulator</h2>
-            <p class="panel-sub">Click "Simulate Insurer Request" to watch sensitive customer PII stay blocked inside Paytm while minimal MCP signals pass.</p>
+            <h2>Interactive DPDP Act Privacy Firewall</h2>
+            <p class="panel-sub">Click "Simulate Insurer Request" to see sensitive customer PII stay inside Paytm while minimal signals pass.</p>
           </div>
           <button id="simulateDpdpBtn" class="btn-primary-sm" type="button">Simulate Insurer Request</button>
         </div>
@@ -831,7 +763,7 @@
           <div class="roadmap-step">
             <span class="rm-days">Days 1–10</span>
             <h4>Insurer &amp; Consent Setup</h4>
-            <p>Finalize ₹5,000 AI micro-claim auto-cap with 1 PIBPL general insurer, hook IMD/Open-Meteo feed, and enable DPDP Hindi opt-in screens.</p>
+            <p>Finalize ₹5,000 AI micro-claim auto-cap with 1 PIBPL general insurer, hook weather feed, and enable DPDP Hindi opt-in screens.</p>
           </div>
           <div class="roadmap-step">
             <span class="rm-days">Days 11–30</span>
@@ -848,6 +780,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=12"></script>
+  <script src="/app.js?v=13"></script>
 </body>
 </html>

@@ -187,7 +187,7 @@ Keep weeklyPremium between 39 and 99 INR, and ensure Hindi bullets use natural D
       riskBand,
       underwriterSummary:
         aiResult?.underwriterSummary ||
-        `MCP orchestrated ${mcp.getTrace().length} tools: verified ${soundboxPulse.activeDays30d}/30 QR days (₹${soundboxPulse.avgDailySettlementInr.toLocaleString('en-IN')}/day avg) + ${assets.length} asset classes. Quoted ₹${weeklyPremium}/wk via PIBPL.`,
+        `Verified ${soundboxPulse.activeDays30d}/30 active QR days (₹${soundboxPulse.avgDailySettlementInr.toLocaleString('en-IN')}/day avg) + ${assets.length} shop asset classes. Quoted ₹${weeklyPremium}/wk via PIBPL.`,
       coveredItemsEn: aiResult?.coveredItemsEn || baseline.coveredItemsEn,
       notCoveredEn: aiResult?.notCoveredEn || baseline.notCoveredEn,
       coveredItemsHi: aiResult?.coveredItemsHi || baseline.coveredItemsHi,
